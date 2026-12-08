@@ -14,64 +14,53 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # UNZIP PROJECT OTOMATIS
       - name: Install Unzip
         run: sudo apt-get update && sudo apt-get install -y unzip
 
-      - name: Extract ZIP Project
+      - name: Extract SmoothCamPro ZIP
         shell: bash
         run: |
           shopt -s nullglob
           ZIP_FILES=( *.zip )
 
-          if [ ${#ZIP_FILES[@]} -eq 0 ]; then
-            echo "ZIP tidak ditemukan, menggunakan file repository."
-          else
-            ZIP_FILE="${ZIP_FILES[0]}"
-            echo "Extracting: $ZIP_FILE"
-
+          if [ ${#ZIP_FILES[@]} -gt 0 ]; then
             mkdir -p extracted
-            unzip -o "$ZIP_FILE" -d extracted
+            unzip -o "${ZIP_FILES[0]}" -d extracted
 
-            PROJECT_DIR=$(find extracted -type f -name gradlew -print -quit | xargs -r dirname)
+            PROJECT_DIR=$(find extracted -type f \
+              \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
+              -print -quit | xargs -r dirname)
 
             if [ -z "$PROJECT_DIR" ]; then
-              echo "ERROR: gradlew tidak ditemukan dalam ZIP!"
+              echo "ERROR: File settings.gradle tidak ditemukan!"
               exit 1
             fi
 
             cp -a "$PROJECT_DIR"/. .
             rm -rf extracted
-            echo "ZIP berhasil diekstrak."
+            echo "ZIP berhasil diekstrak!"
+          else
+            echo "Tidak ada ZIP ditemukan."
           fi
 
-      # JAVA 17
       - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: temurin
 
-      # PERBAIKI GRADLE WRAPPER
-      - name: Configure Gradle Wrapper
-        run: |
-          if [ ! -f gradle/wrapper/gradle-wrapper.properties ]; then
-            echo "Gradle wrapper properties tidak ditemukan!"
-            exit 1
-          fi
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
 
-          sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+      - name: Verify Gradle
+        run: gradle --version
 
-          chmod +x gradlew
-
-      # BUILD APK
       - name: Build Debug APK
-        run: |
-          ./gradlew --version
-          ./gradlew assembleDebug
+        run: gradle assembleDebug
 
-      # UPLOAD APK
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SmoothCamPro-APK
