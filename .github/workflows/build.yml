@@ -1,3 +1,4 @@
+
 name: Build APK from ZIP
 
 on:
@@ -10,48 +11,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Unzip and Move Files to Root
-      run: |
-        # 1. Cari file zip pertama yang ada di folder utama
-        ZIP_FILE=$(ls *.zip | head -n 1)
-        
-        if [ -z "$ZIP_FILE" ]; then
-          echo "Tidak ada file zip di folder utama. Lanjut build..."
-        else
-          echo "Menemukan file zip: $ZIP_FILE. Mulai mengekstrak..."
-          unzip "$ZIP_FILE" -d temp_extract
-          
-          # 2. Logika mindahin isi folder ke root (biar nggak bersarang)
-          if [ $(ls -A temp_extract | wc -l) -eq 1 ] && [ -d temp_extract/*/ ]; then
-            mv temp_extract/*/* .
-          else
-            mv temp_extract/* .
+      - name: Unzip Project
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE" -d temp_extract
+
+            if [ -f temp_extract/gradlew ]; then
+              mv temp_extract/* .
+            else
+              PROJECT_DIR=$(find temp_extract -name gradlew -type f | head -n 1 | xargs dirname)
+              cp -a "$PROJECT_DIR"/. .
+            fi
+
+            rm -rf temp_extract
           fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.11.1
+
+      - name: Build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --version
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmoothCamPro-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
           
-          # 3. Hapus folder sementara dan file zip biar bersih
-          rm -rf temp_extract
-          rm -f "$ZIP_FILE"
-        fi
-
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v3
-      with:
-        gradle-version: 8.9  # Pakai Gradle 8.9 biar support project modern
-
-    - name: Build Debug APK
-      run: gradle wrapper --gradle-version 8.11.1 && ./gradlew assembleDebug
-
-    - name: Upload APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: MyProject-APK
-        path: '**/app/build/outputs/apk/debug/app-debug.apk'
