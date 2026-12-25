@@ -1,69 +1,276 @@
-
-name: Build SmoothCam Pro APK
+name: GFCAM PRO - Universal Auto Upload + Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+    paths-ignore:
+      - '_build_input/**'
+      - '**/build/**'
+      - '**/.gradle/**'
+
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: gfcam-pro-universal-build
+  cancel-in-progress: false
+
 jobs:
-  build:
+  unzip-build:
+    name: Scan Uploads and Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
+      # 1. Checkout seluruh repository
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Install Unzip
-        run: sudo apt-get update && sudo apt-get install -y unzip
-
-      - name: Extract SmoothCamPro ZIP
+      # 2. Scan seluruh upload dan ekstrak semua ZIP
+      - name: Scan and Extract All Uploads
+        id: scan
         shell: bash
         run: |
-          shopt -s nullglob
-          ZIP_FILES=( *.zip )
+          set -euo pipefail
 
-          if [ ${#ZIP_FILES[@]} -gt 0 ]; then
-            mkdir -p extracted
-            unzip -o "${ZIP_FILES[0]}" -d extracted
+          mkdir -p _build_input
+          ZIP_COUNT=0
 
-            PROJECT_DIR=$(find extracted -type f \
-              \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
-              -print -quit | xargs -r dirname)
+          echo "Scanning repository for ZIP files..."
 
-            if [ -z "$PROJECT_DIR" ]; then
-              echo "ERROR: File settings.gradle tidak ditemukan!"
-              exit 1
-            fi
+          while IFS= read -r -d '' ZIP; do
+            case "$ZIP" in
+              ./.git/*|./_build_input/*)
+                continue
+                ;;
+            esac
 
-            cp -a "$PROJECT_DIR"/. .
-            rm -rf extracted
-            echo "ZIP berhasil diekstrak!"
-          else
-            echo "Tidak ada ZIP ditemukan."
+            ZIP_COUNT=$((ZIP_COUNT + 1))
+
+            REL="${ZIP#./}"
+            DEST="_build_input/${REL//\//__}"
+            DEST="${DEST%.zip}"
+
+            echo "Extracting: $ZIP"
+            mkdir -p "$DEST"
+
+            unzip -oq "$ZIP" -d "$DEST"
+
+          done < <(find . -type f -iname '*.zip' \
+            -not -path './.git/*' \
+            -not -path './_build_input/*' \
+            -print0)
+
+          echo "ZIP files found: $ZIP_COUNT"
+
+          echo "zip_count=$ZIP_COUNT" >> "$GITHUB_OUTPUT"
+
+          echo "Repository files:"
+          find . -maxdepth 4 -type f | head -200
+
+      # 3. Setup Java
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 4. Setup Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      # 5. Install Android SDK components
+      - name: Install Android SDK Components
+        run: |
+          yes | sdkmanager --licenses || true
+
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-26" \
+            "platforms;android-27" \
+            "platforms;android-28" \
+            "platforms;android-29" \
+            "platforms;android-30" \
+            "platforms;android-31" \
+            "platforms;android-32" \
+            "platforms;android-33" \
+            "platforms;android-34" \
+            "platforms;android-35" \
+            "platforms;android-36" \
+            "build-tools;30.0.3" \
+            "build-tools;33.0.1" \
+            "build-tools;34.0.0" \
+            "build-tools;35.0.0" \
+            "build-tools;36.0.0" \
+            "cmake;3.22.1" \
+            "ndk;21.4.7075529"
+
+      # 6. Validate SDK
+      - name: Validate Build Environment
+        run: |
+          java -version
+          sdkmanager --version
+          adb version
+
+          echo "ANDROID_HOME=$ANDROID_HOME"
+
+      # 7. Find Android project automatically
+      - name: Find Android Project
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -d '' SETTINGS < <(
+            find . -type f \
+              \( -name settings.gradle \
+                 -o -name settings.gradle.kts \) \
+              -not -path './.git/*' \
+              -not -path './**/.gradle/*' \
+              -not -path './**/build/*' \
+              -print0
+          )
+
+          if [ "${#SETTINGS[@]}" -eq 0 ]; then
+            echo "::error::Tidak ditemukan settings.gradle atau settings.gradle.kts"
+            exit 1
           fi
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
+          echo "Android project candidates:"
+          printf '%s\n' "${SETTINGS[@]}"
+
+          VALID=()
+
+          for SETTINGS_FILE in "${SETTINGS[@]}"; do
+            DIR="$(dirname "$SETTINGS_FILE")"
+
+            if [ -f "$DIR/app/build.gradle" ] ||
+               [ -f "$DIR/app/build.gradle.kts" ]; then
+              VALID+=("$DIR")
+            fi
+          done
+
+          if [ "${#VALID[@]}" -eq 0 ]; then
+            echo "::error::Tidak ditemukan modul app Android"
+            exit 1
+          fi
+
+          if [ "${#VALID[@]}" -gt 1 ]; then
+            echo "::error::Ditemukan beberapa proyek Android. Sisakan satu proyek utama atau pisahkan workflow."
+            printf '%s\n' "${VALID[@]}"
+            exit 1
+          fi
+
+          PROJECT_DIR="${VALID[0]}"
+
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+          # Versi Gradle mengikuti gradle-wrapper.properties proyek; jika tidak ada, pakai 8.7
+          WRAPPER="$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
+          GRADLE_VERSION=""
+          if [ -f "$WRAPPER" ]; then
+            GRADLE_VERSION="$(grep -oP 'gradle-\K[0-9]+(\.[0-9]+)+' "$WRAPPER" | head -1 || true)"
+          fi
+          GRADLE_VERSION="${GRADLE_VERSION:-8.7}"
+          echo "gradle=$GRADLE_VERSION" >> "$GITHUB_OUTPUT"
+
+          echo "PROJECT ROOT: $PROJECT_DIR"
+          echo "GRADLE VERSION: $GRADLE_VERSION"
+          ls -la "$PROJECT_DIR"
+
+      # 8. Setup Gradle
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          java-version: '17'
-          distribution: temurin
+          gradle-version: ${{ steps.project.outputs.gradle }}
 
-      - name: Setup Gradle 8.11.1
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.11.1'
+      # 9. Build Debug APK with automatic retry
+      - name: Build Debug APK - Auto Retry 3x
+        id: build
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set +e
 
-      - name: Verify Gradle
-        run: gradle --version
+          MAX_RETRIES=3
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+          for ATTEMPT in 1 2 3; do
+            echo "BUILD ATTEMPT $ATTEMPT/$MAX_RETRIES"
 
-      - name: Upload APK
+            if [ "$ATTEMPT" -eq 1 ]; then
+              gradle --no-daemon \
+                :app:assembleDebug \
+                --stacktrace
+            else
+              gradle --no-daemon \
+                --refresh-dependencies \
+                :app:assembleDebug \
+                --stacktrace
+            fi
+
+            RESULT=$?
+
+            if [ "$RESULT" -eq 0 ]; then
+              echo "BUILD SUCCESS"
+              exit 0
+            fi
+
+            gradle --stop || true
+
+            if [ "$ATTEMPT" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+
+          echo "::error::Build gagal setelah 3 percobaan"
+          exit 1
+
+      # 10. Verify APK
+      - name: Verify APK Output
+        run: |
+          APK_DIR="${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug"
+
+          if [ ! -d "$APK_DIR" ]; then
+            echo "::error::Folder APK tidak ditemukan"
+            exit 1
+          fi
+
+          find "$APK_DIR" -type f -name '*.apk' -print
+
+          if ! find "$APK_DIR" -type f -name '*.apk' \
+            -print -quit | grep -q .; then
+            echo "::error::APK tidak berhasil dibuat"
+            exit 1
+          fi
+
+      # 11. Upload APK Artifact
+      - name: Upload GFCAM PRO Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: SmoothCamPro-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: GFCAM-PRO-DEBUG-APK
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          
+          retention-days: 14
+
+      # 12. Build report
+      - name: Build Summary
+        if: always()
+        run: |
+          {
+            echo "# GFCAM PRO Universal Build Report"
+            echo ""
+            echo "- Java: 17"
+            echo "- Android SDK: 26-36"
+            echo "- Gradle: ${{ steps.project.outputs.gradle }}"
+            echo "- ZIP scan: ${{ steps.scan.outputs.zip_count }}"
+            echo "- Build: assembleDebug"
+            echo "- Auto retry: 3 attempts"
+            echo "- Project: ${{ steps.project.outputs.dir }}"
+          } >> "$GITHUB_STEP_SUMMARY"
