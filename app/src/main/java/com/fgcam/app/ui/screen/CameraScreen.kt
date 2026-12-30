@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.screen
 
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
 import com.fgcam.app.domain.model.lutActive
 import com.fgcam.app.ui.components.ToolPanel

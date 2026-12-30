@@ -94,7 +94,7 @@ class GpuLutSurfaceProcessor(private val onError: (Throwable) -> Unit) : Surface
     }
 
     override fun onInputSurface(request: SurfaceRequest) {
-        if (released) throw ProcessingException(IllegalStateException("GpuLutSurfaceProcessor sudah dilepas"))
+        if (released) throw ProcessingException()
         handler.post {
             try {
                 ensureEgl()
@@ -123,7 +123,7 @@ class GpuLutSurfaceProcessor(private val onError: (Throwable) -> Unit) : Surface
     }
 
     override fun onOutputSurface(surfaceOutput: SurfaceOutput) {
-        if (released) throw ProcessingException(IllegalStateException("GpuLutSurfaceProcessor sudah dilepas"))
+        if (released) throw ProcessingException()
         handler.post {
             try {
                 ensureEgl()

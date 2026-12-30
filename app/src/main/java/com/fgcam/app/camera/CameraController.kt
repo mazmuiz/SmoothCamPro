@@ -383,7 +383,6 @@ class CameraController(
                 return provider.bindToLifecycle(lifecycleOwner, selector, group)
             } catch (error: Exception) {
                 Timber.w(error, "Hybrid CameraEffect tidak dapat dipasang; mencoba jalur CameraX standar")
-                runCatching { effect.close() }
                 if (activeVideoEffect === effect) activeVideoEffect = null
                 if (activeGpuEffect === effect) {
                     activeGpuEffect = null
@@ -625,14 +624,15 @@ class CameraController(
         } else {
             CameraEffect.PREVIEW
         }
-        CameraEffect(
+        object : CameraEffect(
             targets,
             ContextCompat.getMainExecutor(context),
-            processor
-        ) { error ->
+            processor,
+            androidx.core.util.Consumer<Throwable> { error ->
             Timber.e(error, "CameraEffect LUT GPU gagal; preview kembali ke monitor LUT")
             gpuPreviewDisabled = true
-        }
+            }
+        ) {}
     }.onFailure {
         Timber.w(it, "Pipeline LUT GPU tidak tersedia; memakai monitor LUT")
         gpuLutProcessor?.release()
@@ -640,7 +640,6 @@ class CameraController(
     }.getOrNull()
 
     private fun releaseGpuLut() {
-        activeGpuEffect?.let { effect -> runCatching { effect.close() } }
         activeGpuEffect = null
         gpuLutProcessor?.release()
         gpuLutProcessor = null

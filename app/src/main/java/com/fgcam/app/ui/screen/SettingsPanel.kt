@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.screen
 
+import androidx.compose.material.icons.outlined.Refresh
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
