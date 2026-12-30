@@ -17,7 +17,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         text = text.uppercase(),
         modifier = modifier.liquidGlass(cornerRadius = 13.dp).then(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)),
         style = FgCamTypography.labelSmall.copy(
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             letterSpacing = 3.sp
         ),
         color = FgCamTextPrimary

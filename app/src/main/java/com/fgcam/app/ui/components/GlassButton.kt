@@ -43,7 +43,7 @@ fun GlassButton(
             text = text.uppercase(),
             style = FgCamTypography.labelSmall,
             color = textColor,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }

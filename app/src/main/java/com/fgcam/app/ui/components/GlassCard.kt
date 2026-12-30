@@ -36,14 +36,15 @@ fun Modifier.liquidGlass(
     activeGlow: Boolean = false
 ): Modifier {
     val shape = RoundedCornerShape(cornerRadius)
-    // Material iOS 13 dark: abu-abu dingin, semi-transparan, bukan hitam pekat.
+    // Clear smoke-glass: dark translucent layers let the live camera preview remain visible.
+    // Keep alpha deliberately low; no backdrop blur is used so older devices retain FPS.
     val surface = if (activeGlow) {
-        listOf(Color(0xF5FFFFFF), Color(0xE6E3F1FF), Color(0xF0FFFFFF))
+        listOf(Color(0x705E6875), Color(0x55414B58), Color(0x684B5663))
     } else {
-        listOf(Color(0xD9FFFFFF), Color(0xBFF7FAFF), Color(0xCCFFFFFF))
+        listOf(Color(0x60434B56), Color(0x49343D48), Color(0x58434D59))
     }
-    // Garis tepi hairline tipis, lebih terang di atas.
-    val rim = Brush.linearGradient(listOf(Color.White, Color(0x66FFFFFF), Color(0xCCFFFFFF)))
+    // Fine optical rim and subtle inner reflection, not a solid white border.
+    val rim = Brush.linearGradient(listOf(Color(0xBFFFFFFF), Color(0x55FFFFFF), Color(0x88FFFFFF)))
     return this
         .shadow(if (activeGlow) 14.dp else 8.dp, shape, clip = false)
         .clip(shape)
@@ -53,20 +54,20 @@ fun Modifier.liquidGlass(
             // Moving-light illusion: broad soft reflection plus a crisp upper specular line.
             drawRoundRect(
                 brush = Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = if (activeGlow) .16f else .11f), Color.Transparent, Color.White.copy(alpha = .03f)),
+                    colors = listOf(Color.White.copy(alpha = if (activeGlow) .22f else .13f), Color.Transparent, Color.White.copy(alpha = .025f)),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height * .72f)
                 ),
                 cornerRadius = CornerRadius(radius, radius)
             )
             drawLine(
-                color = Color.White.copy(alpha = .30f),
+                color = Color.White.copy(alpha = .42f),
                 start = Offset(radius * .8f, 1.dp.toPx()),
                 end = Offset(size.width - radius * .8f, 1.dp.toPx()),
                 strokeWidth = 1.dp.toPx()
             )
             drawLine(
-                color = Color.White.copy(alpha = .055f),
+                color = Color.White.copy(alpha = .10f),
                 start = Offset(radius, size.height - 1.dp.toPx()),
                 end = Offset(size.width - radius, size.height - 1.dp.toPx()),
                 strokeWidth = 1.dp.toPx()

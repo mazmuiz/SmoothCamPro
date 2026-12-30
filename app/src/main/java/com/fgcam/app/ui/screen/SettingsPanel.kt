@@ -312,15 +312,15 @@ fun SettingsPanel(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) Color(0x40FFFFFF) else Color(0x14FFFFFF))
+                                    .background(if (selected) Color(0x553E91FF) else Color(0x243C4652))
                                     .clickable { onSetLiveSeconds(sec) }
                                     .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "$sec d",
-                                    color = if (selected) Color.White else Color(0xFFAAA8A1),
-                                    fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
+                                    color = if (selected) Color(0xFFF7FAFF) else Color(0xFFC5CDD6),
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
                                 )
                             }
                         }

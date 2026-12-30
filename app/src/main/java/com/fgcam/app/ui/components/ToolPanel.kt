@@ -55,11 +55,11 @@ fun ToolPanel(tools: List<Tool>, slider: ToolSlider?, modifier: Modifier = Modif
                 ) {
                     Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
                         if (tool.isSwitch) IosSwitch(tool.active)
-                        else if (tool.icon != null) Icon(tool.icon, null, tint = if (tool.active) Color(0xFFF4F5F5) else Color(0xFFB9BEC1), modifier = Modifier.size(20.dp))
+                        else if (tool.icon != null) Icon(tool.icon, null, tint = if (tool.active) Color(0xFFF4F7FA) else Color(0xFFCBD2DA), modifier = Modifier.size(20.dp))
                         else Text(tool.text.ifBlank { "·" }, color = com.fgcam.app.ui.theme.FgCamTextPrimary, fontSize = 12.sp, maxLines = 1)
                     }
                     // Label ala iOS: caption, tidak dipotong, satu baris.
-                    Text(tool.label, color = if (tool.active) Color(0xFFF0F2F3) else Color(0xFFB8BEC1), style = com.fgcam.app.ui.theme.FgCamTypography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(tool.label, color = if (tool.active) Color(0xFFF4F7FA) else Color(0xFFCBD2DA), style = com.fgcam.app.ui.theme.FgCamTypography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
             repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }

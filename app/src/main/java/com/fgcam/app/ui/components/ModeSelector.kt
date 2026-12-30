@@ -136,7 +136,7 @@ fun ModeSelector(
                 Text(
                     label,
                     style = FgCamTypography.labelMedium,
-                    color = if (index == centered) Color.White else Color(0xFFB9BEC1),
+                    color = if (index == centered) Color.White else Color(0xFFC9D0D8),
                     fontWeight = if (index == centered) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1
                 )
