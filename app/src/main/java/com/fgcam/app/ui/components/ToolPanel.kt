@@ -62,7 +62,6 @@ fun ToolPanel(tools: List<Tool>, slider: ToolSlider?, modifier: Modifier = Modif
                     Text(tool.label, color = if (tool.active) Color(0xFFF0F2F3) else Color(0xFFB8BEC1), style = com.fgcam.app.ui.theme.FgCamTypography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
-        }
             repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
             } }
         }
