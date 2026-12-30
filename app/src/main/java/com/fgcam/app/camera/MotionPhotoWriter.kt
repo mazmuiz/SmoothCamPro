@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets
 /** Writes a Google-style JPEG Motion Photo: JPEG/XMP followed by an MP4 payload. */
 object MotionPhotoWriter {
     private const val XMP_HEADER = "http://ns.adobe.com/xap/1.0/\u0000"
-    private const val XMP_TEMPLATE = """
+    private val XMP_TEMPLATE = """
         <x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:GCamera="http://ns.google.com/photos/1.0/camera/">
           <rdf:RDF><rdf:Description GCamera:MotionPhoto="1" GCamera:MotionPhotoVersion="1" GCamera:MicroVideo="1" GCamera:MicroVideoVersion="1" GCamera:MicroVideoOffset="%s"/></rdf:RDF>
         </x:xmpmeta>
