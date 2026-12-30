@@ -81,15 +81,15 @@ fun ZoomControl(
                     .height(83.dp)
                     .pointerInput(minZoom, maxZoom) {
                         detectTapGestures { offset ->
-                            callbackState.value(zoomAt(offset.x, size.width))
+                            callbackState.value(zoomAt(offset.x, size.width.toFloat()))
                         }
                     }
                     .pointerInput(minZoom, maxZoom) {
                         detectDragGestures(
-                            onDragStart = { offset -> callbackState.value(zoomAt(offset.x, size.width)) },
+                            onDragStart = { offset -> callbackState.value(zoomAt(offset.x, size.width.toFloat())) },
                             onDrag = { change, _ ->
                                 change.consume()
-                                callbackState.value(zoomAt(change.position.x, size.width))
+                                callbackState.value(zoomAt(change.position.x, size.width.toFloat()))
                             }
                         )
                     }
@@ -124,7 +124,7 @@ private fun DrawScope.drawCurvedZoomScale(
 
     val arc = Path().apply {
         moveTo(left, baseY)
-        quadraticTo(centerX, crownY - height * 0.18f, right, baseY)
+        quadraticBezierTo(centerX, crownY - height * 0.18f, right, baseY)
     }
     drawPath(arc, Color.White.copy(alpha = 0.28f), style = Stroke(width = 5.dp.toPx()))
     drawPath(arc, Color.White.copy(alpha = 0.10f), style = Stroke(width = 1.dp.toPx()))
