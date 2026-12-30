@@ -1,0 +1,17 @@
+{
+  "id": "natural",
+  "name": "Natural",
+  "description": "Warna netral, saturasi terkendali, detail kulit dijaga.",
+  "origin": "FGCAM adaptation; guided by public Android imaging principles",
+  "parameters": {
+    "sharpening": 0.18,
+    "cameraSharpness": 0.18,
+    "clarity": 0.1,
+    "contrast": 0.02,
+    "saturation": 0.96,
+    "naturalSkinTone": true,
+    "hdr": false,
+    "noiseReduction": "LOW",
+    "colorStrength": 0.18
+  }
+}

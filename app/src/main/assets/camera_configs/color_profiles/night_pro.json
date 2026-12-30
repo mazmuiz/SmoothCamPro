@@ -1,0 +1,17 @@
+{
+  "id": "night_pro",
+  "name": "Night Pro",
+  "description": "Denoise lebih kuat, sharpening rendah, HDR single-frame; burst multi-frame tetap dibatasi kemampuan pipeline/perangkat.",
+  "origin": "FGCAM adaptation using existing denoise/HDR modules",
+  "parameters": {
+    "sharpening": 0.12,
+    "cameraSharpness": 0.12,
+    "clarity": 0.06,
+    "contrast": 0.015,
+    "saturation": 0.98,
+    "naturalSkinTone": true,
+    "hdr": true,
+    "noiseReduction": "HIGH",
+    "colorStrength": 0.16
+  }
+}

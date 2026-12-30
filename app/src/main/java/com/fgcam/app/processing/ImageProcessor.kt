@@ -18,7 +18,8 @@ class ImageProcessor(
     private val hdrMerger: HdrMerger,
     private val bitmapPool: BitmapPool,
     private val motionDeblur: MotionDeblur? = null,
-    private val superResolution: SuperResolution? = null
+    private val superResolution: SuperResolution? = null,
+    private val profileCatalog: FgcamProfileCatalog? = null
 ) {
 
     suspend fun processPhoto(
@@ -29,6 +30,7 @@ class ImageProcessor(
         bracketFrames: List<Bitmap>? = null
     ): Bitmap = withContext(Dispatchers.Default) {
         Trace.beginSection("ImageProcessor.processPhoto")
+        val activeSettings = profileCatalog?.apply(settings) ?: settings
         val startNs = System.nanoTime()
         val profile = com.fgcam.app.domain.model.ProcessingProfile.forTier(deviceTier)
         val deadlineNs = startNs + profile.budgetNs
@@ -41,7 +43,7 @@ class ImageProcessor(
                     bitmapPool.release(current)
                     current = merged
                 }
-            } else if (!overBudget(deadlineNs) && (settings.hdrUltraEnabled)) {
+            } else if (!overBudget(deadlineNs) && (activeSettings.hdrUltraEnabled)) {
                 val tonemapped = hdrMerger.toneMapSingleFrame(current)
                 if (tonemapped !== current) {
                     bitmapPool.release(current)
@@ -49,16 +51,16 @@ class ImageProcessor(
                 }
             }
 
-            if (!overBudget(deadlineNs) && (settings.smoothEnabled && settings.smoothIntensity > 0.01f)) {
-                val smooth = OpenCvEnhancer.smooth(current, settings.smoothIntensity)
+            if (!overBudget(deadlineNs) && (activeSettings.smoothEnabled && activeSettings.smoothIntensity > 0.01f)) {
+                val smooth = OpenCvEnhancer.smooth(current, activeSettings.smoothIntensity)
                 if (smooth != null && smooth !== current) {
                     bitmapPool.release(current)
                     current = smooth
                 }
             }
 
-            if (!overBudget(deadlineNs) && (settings.noiseReduction != NoiseLevel.OFF)) {
-                val nr = noiseReducer.apply(current, settings.noiseReduction)
+            if (!overBudget(deadlineNs) && (activeSettings.noiseReduction != NoiseLevel.OFF)) {
+                val nr = noiseReducer.apply(current, activeSettings.noiseReduction)
                 if (nr !== current) {
                     bitmapPool.release(current)
                     current = nr
@@ -76,14 +78,18 @@ class ImageProcessor(
 
             // Mild chroma compression prevents overly vivid foliage while preserving hue.
             if (!overBudget(deadlineNs)) {
-                val natural = NaturalColorEngine.apply(current, 0.30f)
+                val natural = NaturalColorEngine.apply(
+                    current,
+                    profileCatalog?.colorStrength(activeSettings.lookProfileId) ?: 0.22f,
+                    profileCatalog?.saturation(activeSettings.lookProfileId) ?: 1.0f
+                )
                 if (natural !== current) {
                     bitmapPool.release(current)
                     current = natural
                 }
             }
 
-            if (!overBudget(deadlineNs) && (settings.naturalSkinToneEnabled)) {
+            if (!overBudget(deadlineNs) && (activeSettings.naturalSkinToneEnabled)) {
                 val balanced = NaturalSkinTone.apply(current)
                 if (balanced != null && balanced !== current) {
                     bitmapPool.release(current)
@@ -91,7 +97,7 @@ class ImageProcessor(
                 }
             }
 
-            val totalSharpness = (settings.sharpeningAmount * 0.7f + settings.cameraSharpness * 0.3f)
+            val totalSharpness = (activeSettings.sharpeningAmount * 0.7f + activeSettings.cameraSharpness * 0.3f)
                 .coerceIn(0f, 1f)
             if (!overBudget(deadlineNs) && totalSharpness > 0.02f) {
                 // Cap output sharpening to avoid halos and crunchy foliage texture.
@@ -103,23 +109,35 @@ class ImageProcessor(
                 }
             }
 
-            if (!overBudget(deadlineNs) && (settings.clarityAmount > 0.01f)) {
-                val clear = NativeProcessor.clarity(current, settings.clarityAmount)
+            if (!overBudget(deadlineNs) && (activeSettings.clarityAmount > 0.01f)) {
+                val clear = NativeProcessor.clarity(current, activeSettings.clarityAmount)
                 if (clear != null && clear !== current) {
                     bitmapPool.release(current)
                     current = clear
                 }
             }
 
-            if (!overBudget(deadlineNs) && (kotlin.math.abs(settings.contrastAmount) > 0.01f)) {
-                val contrasted = NativeProcessor.contrast(current, settings.contrastAmount)
+            if (!overBudget(deadlineNs) && (kotlin.math.abs(activeSettings.contrastAmount) > 0.01f)) {
+                val contrasted = NativeProcessor.contrast(current, activeSettings.contrastAmount)
                 if (contrasted != null && contrasted !== current) {
                     bitmapPool.release(current)
                     current = contrasted
                 }
             }
 
-            if (!overBudget(deadlineNs) && settings.motionDeblurEnabled && motionDeblur != null) {
+            if (kotlin.math.abs(activeSettings.brightness) > 0.01f) {
+                val lit = android.graphics.Bitmap.createBitmap(current.width, current.height, android.graphics.Bitmap.Config.ARGB_8888)
+                val k = activeSettings.brightness * 110f
+                val paint = android.graphics.Paint().apply {
+                    colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+                        1f,0f,0f,0f,k, 0f,1f,0f,0f,k, 0f,0f,1f,0f,k, 0f,0f,0f,1f,0f))
+                }
+                android.graphics.Canvas(lit).drawBitmap(current, 0f, 0f, paint)
+                bitmapPool.release(current)
+                current = lit
+            }
+
+            if (!overBudget(deadlineNs) && activeSettings.motionDeblurEnabled && motionDeblur != null) {
                 val deblurred = motionDeblur.apply(current)
                 if (deblurred != null && deblurred !== current) {
                     bitmapPool.release(current)
@@ -127,9 +145,11 @@ class ImageProcessor(
                 }
             }
 
-            if (!overBudget(deadlineNs) && (settings.aiBokehEnabled && DepthBokeh.isAvailable())) {
-                val bokeh = DepthBokeh.apply(current, settings.bokehStrength,
-                    settings.blurStyle, settings.edgeSmoothness)
+            // Mode Potret tidak boleh melewati bokeh hanya karena anggaran waktu habis.
+            if (activeSettings.aiBokehEnabled && DepthBokeh.isAvailable() &&
+                (activeSettings.mode == com.fgcam.app.domain.model.CameraMode.PORTRAIT || !overBudget(deadlineNs))) {
+                val bokeh = DepthBokeh.apply(current, activeSettings.bokehStrength,
+                    activeSettings.blurStyle, activeSettings.edgeSmoothness)
                 if (bokeh != null && bokeh !== current) {
                     bitmapPool.release(current)
                     current = bokeh
@@ -137,23 +157,23 @@ class ImageProcessor(
             }
 
             val effectiveLut = activeLut?.takeIf {
-                settings.lutActive
+                activeSettings.lutActive
             }
             if (effectiveLut != null) {
-                val intensity = settings.lutIntensity
+                val intensity = activeSettings.lutIntensity
                 val graded = lutApplier.apply(current, effectiveLut, intensity, deviceTier)
                 if (graded !== current) {
                     bitmapPool.release(current)
                     current = graded
                 }
-                val crisp = LutSharpen.apply(current, settings.lutSharpness)
+                val crisp = LutSharpen.apply(current, activeSettings.lutSharpness)
                 if (crisp !== current) {
                     bitmapPool.release(current)
                     current = crisp
                 }
             }
 
-            if (!overBudget(deadlineNs) && settings.superResolutionEnabled && superResolution != null) {
+            if (!overBudget(deadlineNs) && activeSettings.superResolutionEnabled && superResolution != null) {
                 val upscaled = superResolution.apply(current)
                 if (upscaled != null && upscaled !== current) {
                     bitmapPool.release(current)

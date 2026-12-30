@@ -133,8 +133,17 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
         )
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Brush.radialGradient(listOf(Color(0x223D3D39), Color.Transparent), radius = size.minDimension * 0.55f), radius = size.minDimension * 0.55f, center = androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .24f))
-            drawCircle(Brush.radialGradient(listOf(Color(0x22918C80), Color.Transparent), radius = size.minDimension * .45f), radius = size.minDimension * .45f, center = androidx.compose.ui.geometry.Offset(size.width * .92f, size.height * .82f))
+            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            val colors = listOf(Color(0xFF7B3FF2), Color(0xFF1FA2FF), Color(0xFFE0479E))
+            for (i in 0 until 150) {
+                val f = i / 150f
+                val a = Math.toRadians((rotation * (if (reduceMotion) 0f else 1f) + (i % 3) * 120f + f * 420f).toDouble())
+                val r = size.width * (0.06f + f * 0.7f)
+                val p = c + androidx.compose.ui.geometry.Offset((kotlin.math.cos(a) * r).toFloat(), (kotlin.math.sin(a) * r).toFloat())
+                val rad = size.width * (0.05f + f * 0.09f)
+                drawCircle(Brush.radialGradient(listOf(colors[i % 3].copy(alpha = .16f), Color.Transparent), p, rad), rad, p)
+                if (i % 2 == 0) drawCircle(Color.White.copy(alpha = .5f * pulse), 1.5f, c + (p - c) * 1.25f)
+            }
         }
 
         Column(
@@ -143,7 +152,7 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "GEOCAM  /  DEVICE CHECK",
+                text = "GoCam  /  DEVICE CHECK",
                 color = Muted,
                 fontSize = 10.sp,
                 letterSpacing = 2.2.sp,
@@ -159,13 +168,12 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
             )
             Spacer(Modifier.height(18.dp))
 
-            ScannerVisual(
+            CinematicScanBar(
                 progress = animatedProgress,
-                rotation = if (reduceMotion) 0f else rotation,
                 sweep = if (reduceMotion) .5f else sweep,
-                pulse = if (reduceMotion) 1f else pulse,
                 done = done,
-                modifier = Modifier.size(184.dp)
+                stepText = "${steps.size} / ${scanner.totalSteps} pemeriksaan",
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(Modifier.height(14.dp))
@@ -190,19 +198,6 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${steps.size} / ${scanner.totalSteps} pemeriksaan", color = Muted, fontSize = 11.sp)
-                Text("${(animatedProgress * 100).toInt()}%", color = Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-            Box(
-                Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp)
-                    .clip(CircleShape).background(Color(0x33FFFFFF))
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(animatedProgress).height(6.dp).clip(CircleShape)
-                        .background(Brush.horizontalGradient(Rainbow))
-                )
-            }
 
             Spacer(Modifier.height(14.dp))
             if (!done) {
@@ -266,6 +261,60 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Progress bar sinematik: persentase besar, batang cahaya, dan sapuan cahaya yang bergerak. */
+@Composable
+private fun CinematicScanBar(
+    progress: Float,
+    sweep: Float,
+    done: Boolean,
+    stepText: String,
+    modifier: Modifier = Modifier
+) {
+    val p = progress.coerceIn(0f, 1f)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "${(p * 100).toInt()}%",
+            color = Ice,
+            fontSize = 52.sp,
+            fontWeight = FontWeight.Light,
+            letterSpacing = (-1).sp
+        )
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val h = size.height
+            val corner = androidx.compose.ui.geometry.CornerRadius(h / 2f)
+            val midY = h / 2f
+            drawRoundRect(Color(0x22FFFFFF), cornerRadius = corner)
+            val w = size.width * p
+            if (w > 0f) {
+                drawRoundRect(
+                    Brush.horizontalGradient(Rainbow, startX = 0f, endX = size.width),
+                    size = androidx.compose.ui.geometry.Size(w, h),
+                    cornerRadius = corner
+                )
+                drawCircle(Color.White.copy(alpha = .35f), radius = h * 1.4f, center = androidx.compose.ui.geometry.Offset(w, midY))
+                drawCircle(Color.White, radius = h * .5f, center = androidx.compose.ui.geometry.Offset(w, midY))
+            }
+            if (!done) {
+                val sx = size.width * sweep
+                drawRoundRect(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = .4f), Color.Transparent),
+                        startX = sx - 60.dp.toPx(),
+                        endX = sx + 60.dp.toPx()
+                    ),
+                    cornerRadius = corner
+                )
+            }
+        }
+        Text(
+            text = if (done) "SELESAI  •  $stepText" else stepText,
+            color = Muted,
+            fontSize = 11.sp,
+            letterSpacing = 1.2.sp
+        )
     }
 }
 

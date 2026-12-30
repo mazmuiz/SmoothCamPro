@@ -1,0 +1,17 @@
+{
+  "id": "pixel_hdr",
+  "name": "Pixel HDR",
+  "description": "Tone mapping HDR satu frame FGCAM dengan penajaman dan kontras terkontrol; bukan algoritma HDR+ Pixel.",
+  "origin": "FGCAM adaptation; uses existing FGCAM HDR pipeline",
+  "parameters": {
+    "sharpening": 0.24,
+    "cameraSharpness": 0.22,
+    "clarity": 0.16,
+    "contrast": 0.045,
+    "saturation": 1.0,
+    "naturalSkinTone": true,
+    "hdr": true,
+    "noiseReduction": "MEDIUM",
+    "colorStrength": 0.2
+  }
+}

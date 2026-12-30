@@ -154,6 +154,14 @@ class CameraXSetup(private val context: Context) {
             ?.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)
             ?.contains(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true
 
+    /** Pemetaan kasar Kelvin ke mode AWB Camera2 (mode bawaan, bukan suhu warna presisi). */
+    private fun whiteBalanceModeFor(kelvin: Int): Int = when {
+        kelvin <= 3800 -> CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT
+        kelvin <= 5200 -> CaptureRequest.CONTROL_AWB_MODE_AUTO
+        kelvin <= 6800 -> CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT
+        else -> CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT
+    }
+
     private fun supportsOis(lensFacing: Int): Boolean =
         characteristicsFor(lensFacing)
             ?.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
@@ -230,6 +238,13 @@ class CameraXSetup(private val context: Context) {
         stillInterop.setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
         if (settings.mode == CameraMode.PRO) {
             val characteristics = characteristicsFor(lensFacing)
+            // White balance: Kelvin dipetakan ke mode AWB yang didukung perangkat.
+            characteristics?.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)?.let { modes ->
+                val awb = whiteBalanceModeFor(settings.proWhiteBalanceK)
+                if (awb in modes) {
+                    stillInterop.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, awb)
+                }
+            }
             val manualSensor = characteristics?.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
                 ?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
             if (manualSensor && characteristics != null) {

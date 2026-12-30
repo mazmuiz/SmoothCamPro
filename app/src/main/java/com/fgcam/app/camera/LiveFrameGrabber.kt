@@ -39,7 +39,8 @@ class LiveFrameGrabber {
         }
     }
 
-    val analyzer = ImageAnalysis.Analyzer { proxy: ImageProxy ->
+    /** Mengambil frame tanpa menutup proxy, agar bisa dipakai bersama pelacak objek. */
+    fun grab(proxy: ImageProxy) {
         try {
             val now = SystemClock.elapsedRealtime()
             if (now - lastMs >= FRAME_INTERVAL_MS) {
@@ -48,10 +49,10 @@ class LiveFrameGrabber {
             }
         } catch (e: Throwable) {
             Timber.w(e, "Frame LIVE dilewati")
-        } finally {
-            proxy.close()
         }
     }
+
+    val analyzer = ImageAnalysis.Analyzer { proxy: ImageProxy -> grab(proxy); proxy.close() }
 
     private fun addFrame(proxy: ImageProxy) {
         val raw = proxy.toBitmap()

@@ -177,7 +177,7 @@ class PhotoCaptureManager(
         if (upright !== cropped && !upright.isRecycled) upright.recycle()
         val graded = imageProcessor.applyLutOnly(cropped, settings, activeLut, deviceTier)
         try {
-            return saveBitmapToMediaStore(graded, settings, mirror).also { writeLutMetadata(it, settings, activeLut) }
+            return saveBitmapToMediaStore(graded, settings, mirror).also { writeLutMetadata(it, settings, activeLut); writeXmpMetadata(it, settings, activeLut) }
         } finally {
             if (graded !== cropped && !graded.isRecycled) graded.recycle()
             if (!cropped.isRecycled) cropped.recycle()
@@ -226,7 +226,7 @@ class PhotoCaptureManager(
             )
             
             try {
-                return saveBitmapToMediaStore(processed, settings, mirror).also { writeLutMetadata(it, settings, activeLut) }
+                return saveBitmapToMediaStore(processed, settings, mirror).also { writeLutMetadata(it, settings, activeLut); writeXmpMetadata(it, settings, activeLut) }
             } finally {
                 if (processed !== rawBitmap) bitmapPool.release(processed)
             }
@@ -295,12 +295,33 @@ class PhotoCaptureManager(
             val uri = android.net.Uri.parse(uriString)
             context.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
                 val exif = ExifInterface(pfd.fileDescriptor)
-                val text = "FGCAM; LUT=${lut.name}; intensitas=${"%.2f".format(settings.lutIntensity)}; zoom=${"%.1f".format(settings.zoomRatio)}x"
+                val text = "GoCam; LUT=${lut.name}; intensitas=${"%.2f".format(settings.lutIntensity)}; zoom=${"%.1f".format(settings.zoomRatio)}x"
                 exif.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, text)
                 exif.setAttribute(ExifInterface.TAG_USER_COMMENT, text)
                 exif.saveAttributes()
             }
         }.onFailure { Timber.w(it, "Metadata LUT gagal ditulis") }
+    }
+
+    /** Menulis metadata XMP (namespace fgcam) ke foto JPEG. Berlaku untuk semua foto, dengan atau tanpa LUT. */
+    private fun writeXmpMetadata(uriString: String, settings: CameraSettings, lut: Lut?) {
+        runCatching {
+            val resolver = context.contentResolver
+            val uri = android.net.Uri.parse(uriString)
+            val original = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return
+            val props = linkedMapOf(
+                "Pipeline" to "FGCAM-XMP-1",
+                "Mode" to settings.mode.name,
+                "Zoom" to "%.1f".format(settings.zoomRatio),
+                "LutAktif" to (if (lut != null && settings.lutActive) "true" else "false"),
+                "LutNama" to (if (lut != null && settings.lutActive) lut.name else ""),
+                "LutIntensitas" to (if (lut != null && settings.lutActive) "%.2f".format(settings.lutIntensity) else ""),
+                "BingkaiKaca" to settings.glassFrameEnabled.toString()
+            )
+            val packet = com.fgcam.app.util.JpegXmp.build(props)
+            val withXmp = com.fgcam.app.util.JpegXmp.inject(original, packet)
+            resolver.openOutputStream(uri, "wt")?.use { it.write(withXmp) }
+        }.onFailure { Timber.w(it, "Metadata XMP gagal ditulis") }
     }
 
     private fun saveBitmapToMediaStore(bitmap: Bitmap, settings: CameraSettings, mirror: Boolean): String {

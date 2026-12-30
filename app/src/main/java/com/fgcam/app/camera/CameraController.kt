@@ -21,6 +21,8 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.MeteringPointFactory
 import androidx.camera.core.UseCase
 import androidx.camera.core.UseCaseGroup
+import androidx.core.content.ContextCompat
+import androidx.camera.core.CameraEffect
 import androidx.camera.media3.effect.Media3Effect
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.Recorder
@@ -70,7 +72,15 @@ class CameraController(
             { currentSettings.peakingEnabled },
             lutPreview,
             {
-                lutPreview.lut = currentLut.takeIf { currentSettings.lutActive }
+                // Saat pipeline GPU aktif, preview sudah di-grade di GPU: monitor CPU dimatikan.
+                lutPreview.lut = currentLut.takeIf { currentSettings.lutActive && activeGpuEffect == null }
+                gpuLutProcessor?.let { processor ->
+                    if (lastGpuLut !== currentLut) {
+                        lastGpuLut = currentLut
+                        processor.setLut(currentLut)
+                    }
+                    processor.intensity = currentSettings.lutIntensity
+                }
                 lutPreview.mirror = currentLensFacing == CameraCharacteristics.LENS_FACING_FRONT
                 lutPreview.intensity = currentSettings.lutIntensity
                 lutPreview.sharpness = currentSettings.lutSharpness
@@ -81,6 +91,10 @@ class CameraController(
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeVideoEffect: Media3Effect? = null
+    private var activeGpuEffect: CameraEffect? = null
+    private var gpuLutProcessor: GpuLutSurfaceProcessor? = null
+    private var lastGpuLut: Lut? = null
+    private var gpuPreviewDisabled = false
 
     private var currentLensFacing = CameraCharacteristics.LENS_FACING_BACK
     private var currentSettings = CameraSettings()
@@ -203,6 +217,7 @@ class CameraController(
             provider.unbindAll()
             activeVideoEffect?.let { oldEffect -> runCatching { oldEffect.close() } }
             activeVideoEffect = null
+            releaseGpuLut()
 
             val selector = cameraXSetup.resolveCameraSelector(provider, currentLensFacing, settings)
             val preview = cameraXSetup.buildPreview(settings, deviceTier, currentLensFacing).also {
@@ -255,7 +270,14 @@ class CameraController(
                         .setTargetResolution(android.util.Size(640, 480))
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
-                        .also { it.setAnalyzer(analysisExecutor, liveGrabber.analyzer) }
+                        .also {
+                            // Satu analisis untuk dua tugas: frame LIVE dan fokus objek.
+                            it.setAnalyzer(analysisExecutor, ImageAnalysis.Analyzer { proxy ->
+                                liveGrabber.grab(proxy)
+                                // Keduanya menutup proxy.
+                                if (settings.autoTrackEnabled) subjectTracker.analyze(proxy) else proxy.close()
+                            })
+                        }
                     liveAnalysisCase = live
                     useCases.add(live)
                 }
@@ -274,6 +296,17 @@ class CameraController(
                     thermalThrottled = settings.thermalThrottled,
                     lowRam = deviceTier == DeviceTier.LOW_RAM
                 )
+            }
+
+            // Preview LUT GPU; di mode video juga dipakai untuk merekam (LUT ikut ke MP4).
+            if (!gpuPreviewDisabled && (videoMode || settings.lutActive)) {
+                activeGpuEffect = createGpuLutEffect(
+                    currentLut, videoMode, settings.thermalThrottled, deviceTier == DeviceTier.LOW_RAM
+                )
+                if (activeGpuEffect != null && videoMode) {
+                    activeVideoEffect?.let { runCatching { it.close() } }
+                    activeVideoEffect = null
+                }
             }
 
             val boundCamera = try {
@@ -340,7 +373,7 @@ class CameraController(
         selector: CameraSelector,
         useCases: List<UseCase>
     ): Camera {
-        val effect = activeVideoEffect
+        val effect: CameraEffect? = activeVideoEffect ?: activeGpuEffect
         if (effect != null) {
             try {
                 val group = UseCaseGroup.Builder().apply {
@@ -352,6 +385,10 @@ class CameraController(
                 Timber.w(error, "Hybrid CameraEffect tidak dapat dipasang; mencoba jalur CameraX standar")
                 runCatching { effect.close() }
                 if (activeVideoEffect === effect) activeVideoEffect = null
+                if (activeGpuEffect === effect) {
+                    activeGpuEffect = null
+                    releaseGpuLut()
+                }
             }
         }
         return provider.bindToLifecycle(lifecycleOwner, selector, *useCases.toTypedArray())
@@ -366,13 +403,19 @@ class CameraController(
         }
     }
 
+    /** Preset zoom yang benar-benar didukung rentang zoom kamera aktif (mis. 0,5x hanya bila ultra-wide ada). */
+    fun supportedZoomPresets(candidates: List<Float>): List<Float> {
+        val zs = camera?.cameraInfo?.zoomState?.value ?: return listOf(1f)
+        return candidates.filter { it == 1f || it in zs.minZoomRatio..zs.maxZoomRatio }.distinct().sorted()
+    }
+
     fun setZoom(zoomRatio: Float) {
         val target = if (currentSettings.walkingStabilizationEnabled) {
             (zoomRatio * 1.1f).coerceAtLeast(1.1f)
         } else {
             zoomRatio
         }
-        val supportedMax = minOf(camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f, 4f)
+        val supportedMax = minOf(camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f, 8f)
         val safeTarget = target.coerceIn(1f, supportedMax.coerceAtLeast(1f))
         camera?.cameraControl?.setZoomRatio(safeTarget)
     }
@@ -495,7 +538,7 @@ class CameraController(
 
                 val preRollMs = LiveFrameGrabber.PRE_ROLL_FRAMES * LiveFrameGrabber.FRAME_INTERVAL_MS
                 val postRollMs = (
-                    com.fgcam.app.domain.model.LIVE_DURATION_SECONDS * 1000L - preRollMs
+                    currentSettings.liveSeconds * 1000L - preRollMs
                 ).coerceAtLeast(0L)
                 kotlinx.coroutines.delay(postRollMs)
                 val frames = liveGrabber.stop()
@@ -551,6 +594,59 @@ class CameraController(
         camera?.cameraControl?.setExposureCompensationIndex(index)
     }
 
+    /** Membuat CameraEffect preview berbasis GPU. Mengembalikan null jika tidak bisa dibuat. */
+    private fun createGpuLutEffect(
+        lut: Lut?,
+        videoMode: Boolean,
+        thermal: Boolean,
+        lowRam: Boolean
+    ): CameraEffect? = runCatching {
+        val processor = GpuLutSurfaceProcessor { error ->
+            Timber.e(error, "Pipeline LUT GPU dinonaktifkan; preview kembali ke monitor LUT")
+            gpuPreviewDisabled = true
+        }
+        gpuLutProcessor = processor
+        processor.intensity = currentSettings.lutIntensity
+        // Grading dasar Hybrid hanya untuk video, sama seperti HybridVideoEffect sebelumnya.
+        if (videoMode) {
+            val contrast = when {
+                thermal -> 0.012f
+                lowRam -> 0.018f
+                else -> 0.025f
+            }
+            val red = if (thermal || lowRam) 1.006f else 1.010f
+            val blue = if (thermal || lowRam) 0.997f else 0.994f
+            processor.setGrade(contrast, red, blue)
+        }
+        processor.setLut(lut)
+        lastGpuLut = lut
+        val targets = if (videoMode) {
+            CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE
+        } else {
+            CameraEffect.PREVIEW
+        }
+        CameraEffect(
+            targets,
+            ContextCompat.getMainExecutor(context),
+            processor
+        ) { error ->
+            Timber.e(error, "CameraEffect LUT GPU gagal; preview kembali ke monitor LUT")
+            gpuPreviewDisabled = true
+        }
+    }.onFailure {
+        Timber.w(it, "Pipeline LUT GPU tidak tersedia; memakai monitor LUT")
+        gpuLutProcessor?.release()
+        gpuLutProcessor = null
+    }.getOrNull()
+
+    private fun releaseGpuLut() {
+        activeGpuEffect?.let { effect -> runCatching { effect.close() } }
+        activeGpuEffect = null
+        gpuLutProcessor?.release()
+        gpuLutProcessor = null
+        lastGpuLut = null
+    }
+
     fun isVideoMode(): Boolean =
         currentSettings.mode == CameraMode.VIDEO || currentSettings.mode == CameraMode.CINEMATIC
 
@@ -576,6 +672,7 @@ class CameraController(
         runCatching { cameraProvider?.unbindAll() }
         activeVideoEffect?.let { effect -> runCatching { effect.close() } }
         activeVideoEffect = null
+        releaseGpuLut()
         liveGrabber.release()
         lutPreview.release()
         subjectTracker.close()

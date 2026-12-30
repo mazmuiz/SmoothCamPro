@@ -5,10 +5,11 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class CameraSettings(
     val mode: CameraMode = CameraMode.FOTO,
+    val lookProfileId: String = "natural",
     val hdrUltraEnabled: Boolean = false,
     val motionDeblurEnabled: Boolean = false,
     val superResolutionEnabled: Boolean = false,
-    val autoTrackEnabled: Boolean = false,
+    val autoTrackEnabled: Boolean = true,
     val eisEnabled: Boolean = true,
     val oisEnabled: Boolean = true,
     val aspectRatio: AspectRatioMode = AspectRatioMode.RATIO_4_3,
@@ -42,6 +43,7 @@ data class CameraSettings(
     val glassFrameEnabled: Boolean = false,
     val peakingEnabled: Boolean = false,
     val splashSpeed: Float = 1f,
+    val brightness: Float = 0f,
     val zoomDurationMs: Float = 600f,
     val zoomCurve: ZoomCurve = ZoomCurve.EASE_BOTH,
     val blurStyle: BlurStyle = BlurStyle.NORMAL,
@@ -66,5 +68,12 @@ data class CameraSettings(
 val CameraSettings.lutActive: Boolean
     get() = lutEnabled || logProfileEnabled || mode == CameraMode.CINEMATIC
 
-/** Durasi klip foto LIVE: tetap 5 detik, tidak bisa diubah. */
-const val LIVE_DURATION_SECONDS = 5
+/** Pilihan durasi klip foto LIVE (detik). */
+val LIVE_DURATION_OPTIONS = listOf(3, 6, 10)
+
+/** Durasi default klip foto LIVE. */
+const val LIVE_DURATION_SECONDS = 3
+
+/** Mengunci nilai ke opsi terdekat yang valid. */
+fun normalizeLiveSeconds(seconds: Int): Int =
+    LIVE_DURATION_OPTIONS.minByOrNull { kotlin.math.abs(it - seconds) } ?: LIVE_DURATION_SECONDS

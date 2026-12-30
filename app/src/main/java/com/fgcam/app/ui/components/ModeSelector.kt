@@ -132,11 +132,12 @@ fun ModeSelector(
                     .clickable(enabled = enabled) { onSelect(index) },
                 contentAlignment = Alignment.Center
             ) {
+                // Segmented ala iOS: label terpilih tebal putih, lainnya abu-abu.
                 Text(
                     label,
-                    style = FgCamTypography.labelSmall,
+                    style = FgCamTypography.labelMedium,
                     color = if (index == centered) Color.White else Color(0xFFB9BEC1),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = if (index == centered) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1
                 )
             }

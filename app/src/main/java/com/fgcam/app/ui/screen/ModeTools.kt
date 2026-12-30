@@ -42,7 +42,7 @@ fun modeTools(
     fun slide(key: String, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.Tune) =
         Tool(key, icon, active = selected == key) { onSlider(key) }
     fun toggle(label: String, on: Boolean, set: (Boolean) -> Unit) =
-        Tool(label, null, if (on) "ON" else "OFF", active = on) { set(!on) }
+        Tool(label, null, active = on, isSwitch = true) { set(!on) }
     val exposure = slide("EXPOSURE", Icons.Outlined.Exposure)
     val aspect = Tool("ASPECT", Icons.Outlined.CropFree, settings.aspectRatio.label) { vm.cycleAspectRatio() }
     val grid = Tool("GRID", null, settings.gridStyle.label) { vm.cycleGrid() }
@@ -60,8 +60,7 @@ fun modeTools(
         active = settings.audioRecordingEnabled) { vm.setAudioRecording(!settings.audioRecordingEnabled) }
 
     // Berlaku untuk semua mode.
-    val common = listOf(grid, toggle("GETAR", settings.hapticEnabled) { vm.setHaptic(it) },
-        Tool("LAINNYA", Icons.Outlined.MoreHoriz, onClick = onMoreSettings))
+    val common = listOf(grid, toggle("GETAR", settings.hapticEnabled) { vm.setHaptic(it) })
 
     val stabilizers = buildList {
         add(stabilizer)
@@ -78,15 +77,11 @@ fun modeTools(
         add(Tool("UKURAN FOTO", Icons.Outlined.PhotoSizeSelectLarge,
             active = settings.photoSize.isNotBlank()) { vm.cyclePhotoSize() })
         add(toggle("SCAN OBJEK", settings.autoTrackEnabled) { vm.setAutoTrack(it) })
-        add(Tool("BOKEH", Icons.Outlined.AutoAwesome, active = settings.aiBokehEnabled) { vm.setAiBokeh(!settings.aiBokehEnabled) })
-        add(Tool("AI RES", Icons.Outlined.HighQuality,
-            active = settings.superResolutionEnabled) { vm.setSuperResolution(!settings.superResolutionEnabled) })
-        add(Tool("ULTRA HDR", Icons.Outlined.HdrOn,
-            active = settings.hdrUltraEnabled) { vm.setHdrUltra(!settings.hdrUltraEnabled) })
-        add(Tool("DEBLUR MOTION", Icons.Outlined.DirectionsRun,
-            active = settings.motionDeblurEnabled) { vm.setMotionDeblur(!settings.motionDeblurEnabled) })
-        add(Tool("SMOOTH", Icons.Outlined.Waves,
-            active = settings.smoothEnabled) { vm.setSmooth(!settings.smoothEnabled) })
+        add(toggle("BOKEH", settings.aiBokehEnabled) { vm.setAiBokeh(it) })
+        add(toggle("AI RES", settings.superResolutionEnabled) { vm.setSuperResolution(it) })
+        add(toggle("ULTRA HDR", settings.hdrUltraEnabled) { vm.setHdrUltra(it) })
+        add(toggle("DEBLUR", settings.motionDeblurEnabled) { vm.setMotionDeblur(it) })
+        add(toggle("SMOOTH", settings.smoothEnabled) { vm.setSmooth(it) })
         if (settings.smoothEnabled) add(slide("KUAT SMOOTH"))
         if (settings.lutEnabled) add(slide("KUAT LUT"))
     }
@@ -127,21 +122,26 @@ fun modeTools(
         ) + photo
         else -> basics + photo
     }
-    // Panel cepat foto: enam kontrol utama, tanpa tombol LUT mengambang/import.
-    val keep = setOf("EXPOSURE", "BOKEH", "AI RES", "ULTRA HDR", "DEBLUR MOTION", "SMOOTH", "KUAT SMOOTH")
-    // Tombol import LUT: satu-satunya sumber LUT (tidak ada LUT bawaan).
-    val lutTools = if (settings.lutActive) listOf(slide("KUAT LUT"), slide("TAJAM LUT")) else emptyList()
-    val zoomTools = listOf(slide("ZOOM MS"),
-        Tool("KURVA", null, settings.zoomCurve.label) { vm.cycleZoomCurve() })
-    val blurTools = if (settings.mode != CameraMode.PORTRAIT) emptyList() else listOf(
-        Tool("GAYA BLUR", null, settings.blurStyle.label) { vm.cycleBlurStyle() },
-        slide("KUAT BOKEH"), slide("TEPI"))
-    return zoomTools + blurTools + all.filter { it.label in keep && it.label != "KUAT LUT" } + lutTools + toggle("BINGKAI", settings.glassFrameEnabled) { vm.setGlassFrame(it) } + slide("SPLASH") +
-        Tool("LAINNYA", Icons.Outlined.MoreHoriz, onClick = onMoreSettings) + Tool("IMPORT LUT", Icons.Outlined.FileOpen) { onImportLut() }
+    val video = settings.mode == CameraMode.VIDEO || settings.mode == CameraMode.CINEMATIC
+    val extra = mutableListOf(slide("ZOOM"), slide("ZOOM MS"), Tool("KURVA", null, settings.zoomCurve.label) { vm.cycleZoomCurve() })
+    if (!video) {
+        extra += listOf(slide("PENCAHAYAAN"), timer, aspect,
+            toggle("FOTO LIVE", settings.liveEnabled) { vm.setLive(it) }, slide("SPLASH"),
+            toggle("RAW", settings.rawCaptureEnabled) { vm.setRawCaptureEnabled(it) },
+            slide("SHARPEN"), slide("TAJAM KAMERA"), slide("JERNIH"), slide("KONTRAS"),
+            toggle("BINGKAI", settings.glassFrameEnabled) { vm.setGlassFrame(it) })
+        if (settings.mode == CameraMode.PORTRAIT) extra += listOf(
+            Tool("GAYA BLUR", null, settings.blurStyle.label) { vm.cycleBlurStyle() }, slide("KUAT BOKEH"), slide("TEPI"))
+    }
+    if (settings.lutActive) extra += listOf(slide("KUAT LUT"), slide("TAJAM LUT"))
+    extra += Tool("IMPORT LUT", Icons.Outlined.FileOpen) { onImportLut() }
+    return (all + common + extra).distinctBy { it.label }
 }
 
 /** Slider untuk tombol yang dipilih; null jika tidak ada. */
-fun modeSlider(key: String?, s: CameraSettings, vm: SettingsViewModel): ToolSlider? = when (key) {
+fun modeSlider(key: String?, s: CameraSettings, vm: SettingsViewModel, onZoom: (Float) -> Unit): ToolSlider? = when (key) {
+    "ZOOM" -> ToolSlider(key, s.zoomRatio, 1f..8f) { onZoom(it); vm.setZoom(it) }
+    "PENCAHAYAAN" -> ToolSlider(key, s.brightness, -0.5f..0.5f) { vm.setBrightness(it) }
     "EXPOSURE" -> ToolSlider(key, s.exposureEv, -2f..2f) { vm.setExposureEv(it) }
     "KUAT WALKING" -> ToolSlider(key, s.walkingStabilizationIntensity) { vm.setWalkingStabilizationIntensity(it) }
     "KUAT SHAKE" -> ToolSlider(key, s.antiShakeIntensity) { vm.setAntiShakeIntensity(it) }

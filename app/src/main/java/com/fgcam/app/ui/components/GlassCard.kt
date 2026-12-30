@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Lightweight Liquid Glass surface compatible with Android 8.1+.
- * Uses translucent graphite layers, silver specular reflections, a soft rim and depth.
- * It deliberately avoids real-time backdrop blur on API 26-30 to protect camera FPS/RAM.
+ * Liquid Glass gaya iOS 13 (mode gelap) untuk Android 8.1+.
+ * Permukaan abu-abu gelap semi-transparan, garis tepi hairline, kilau tipis di atas, dan bayangan lembut.
+ * Tanpa blur backdrop real-time agar FPS kamera dan RAM tetap aman di API 26-30.
  */
 fun Modifier.liquidGlass(
     cornerRadius: Dp = 22.dp,
@@ -36,16 +36,18 @@ fun Modifier.liquidGlass(
     activeGlow: Boolean = false
 ): Modifier {
     val shape = RoundedCornerShape(cornerRadius)
+    // Material iOS 13 dark: abu-abu dingin, semi-transparan, bukan hitam pekat.
     val surface = if (activeGlow) {
-        listOf(Color(0xD13A3C3E), Color(0xB9232527), Color(0xD10D0F10))
+        listOf(Color(0x66FFFFFF), Color(0x38AEB8C8), Color(0x4D20242C))
     } else {
-        listOf(Color(0xC92B2D2F), Color(0xA91A1C1E), Color(0xC90B0D0F))
+        listOf(Color(0x40FFFFFF), Color(0x2410141C), Color(0x3310141C))
     }
+    // Garis tepi hairline tipis, lebih terang di atas.
     val rim = Brush.linearGradient(
-        listOf(Color(0xBFFFFFFF), Color(0x2AFFFFFF), Color(0x667D8082), Color(0x55FFFFFF))
+        listOf(Color(0x59FFFFFF), Color(0x14FFFFFF), Color(0x26FFFFFF))
     )
     return this
-        .shadow(if (activeGlow) 18.dp else 12.dp, shape, clip = false)
+        .shadow(if (activeGlow) 14.dp else 8.dp, shape, clip = false)
         .clip(shape)
         .background(Brush.verticalGradient(surface))
         .drawBehind {
@@ -53,14 +55,14 @@ fun Modifier.liquidGlass(
             // Moving-light illusion: broad soft reflection plus a crisp upper specular line.
             drawRoundRect(
                 brush = Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = if (activeGlow) .13f else .085f), Color.Transparent, Color.White.copy(alpha = .025f)),
+                    colors = listOf(Color.White.copy(alpha = if (activeGlow) .16f else .11f), Color.Transparent, Color.White.copy(alpha = .03f)),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height * .72f)
                 ),
                 cornerRadius = CornerRadius(radius, radius)
             )
             drawLine(
-                color = Color.White.copy(alpha = .22f),
+                color = Color.White.copy(alpha = .30f),
                 start = Offset(radius * .8f, 1.dp.toPx()),
                 end = Offset(size.width - radius * .8f, 1.dp.toPx()),
                 strokeWidth = 1.dp.toPx()

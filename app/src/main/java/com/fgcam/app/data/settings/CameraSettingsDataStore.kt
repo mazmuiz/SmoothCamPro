@@ -38,6 +38,7 @@ class CameraSettingsDataStore(private val context: Context) {
 
     private object Keys {
         val MODE = stringPreferencesKey("mode")
+        val LOOK_PROFILE_ID = stringPreferencesKey("look_profile_id")
         val HDR_ULTRA = booleanPreferencesKey("hdr_ultra")
         val MOTION_DEBLUR = booleanPreferencesKey("motion_deblur")
         val SUPER_RES = booleanPreferencesKey("super_res")
@@ -78,6 +79,7 @@ class CameraSettingsDataStore(private val context: Context) {
         val EXPOSURE_EV = floatPreferencesKey("exposure_ev")
         val CLARITY = floatPreferencesKey("clarity")
         val CONTRAST = floatPreferencesKey("contrast")
+        val BRIGHTNESS = floatPreferencesKey("brightness")
         val SPLASH_SPEED = floatPreferencesKey("splash_speed")
         val ZOOM_MS = floatPreferencesKey("zoom_ms")
         val ZOOM_CURVE = floatPreferencesKey("zoom_curve")
@@ -110,6 +112,13 @@ class CameraSettingsDataStore(private val context: Context) {
                     prefs[Keys.HYBRID_PROFILE_VERSION] = 1
                 }
             }
+        }
+    }
+
+    /** Kembalikan semua pengaturan kamera ke nilai default. Preset (Room) tidak ikut terhapus. */
+    suspend fun resetToDefaults() {
+        mutex.withLock {
+            context.fgCamDataStore.edit { prefs -> writeSettings(prefs, CameraSettings()) }
         }
     }
 
@@ -190,10 +199,11 @@ class CameraSettingsDataStore(private val context: Context) {
 
         return CameraSettings(
             mode = mode,
+            lookProfileId = prefs[Keys.LOOK_PROFILE_ID] ?: "natural",
             hdrUltraEnabled = prefs[Keys.HDR_ULTRA] ?: false,
             motionDeblurEnabled = prefs[Keys.MOTION_DEBLUR] ?: false,
             superResolutionEnabled = prefs[Keys.SUPER_RES] ?: false,
-            autoTrackEnabled = prefs[Keys.AUTO_TRACK] ?: false,
+            autoTrackEnabled = prefs[Keys.AUTO_TRACK] ?: true,
             eisEnabled = prefs[Keys.EIS] ?: true,
             oisEnabled = prefs[Keys.OIS] ?: true,
             aspectRatio = aspectRatio,
@@ -232,6 +242,7 @@ class CameraSettingsDataStore(private val context: Context) {
             exposureEv = prefs[Keys.EXPOSURE_EV] ?: 0f,
             clarityAmount = prefs[Keys.CLARITY] ?: 0.12f,
             contrastAmount = prefs[Keys.CONTRAST] ?: 0.025f,
+            brightness = prefs[Keys.BRIGHTNESS] ?: 0f,
             splashSpeed = prefs[Keys.SPLASH_SPEED] ?: 1f,
             zoomDurationMs = prefs[Keys.ZOOM_MS] ?: 600f,
             zoomCurve = com.fgcam.app.domain.model.ZoomCurve.entries.getOrElse(
@@ -241,7 +252,9 @@ class CameraSettingsDataStore(private val context: Context) {
             edgeSmoothness = prefs[Keys.EDGE_SMOOTH] ?: 0.55f,
             lutSharpness = prefs[Keys.LUT_SHARPNESS] ?: 0.3f,
             liveEnabled = prefs[Keys.LIVE] ?: false,
-            liveSeconds = com.fgcam.app.domain.model.LIVE_DURATION_SECONDS,
+            liveSeconds = com.fgcam.app.domain.model.normalizeLiveSeconds(
+                prefs[Keys.LIVE_SECONDS] ?: com.fgcam.app.domain.model.LIVE_DURATION_SECONDS
+            ),
             aiBokehEnabled = prefs[Keys.AI_BOKEH] ?: true,
             bokehStrength = prefs[Keys.BOKEH_STRENGTH] ?: 0.65f,
             proIso = prefs[Keys.PRO_ISO] ?: 400,
@@ -257,6 +270,7 @@ class CameraSettingsDataStore(private val context: Context) {
         s: CameraSettings
     ) {
         prefs[Keys.MODE] = s.mode.name
+        prefs[Keys.LOOK_PROFILE_ID] = s.lookProfileId
         prefs[Keys.HDR_ULTRA] = s.hdrUltraEnabled
         prefs[Keys.MOTION_DEBLUR] = s.motionDeblurEnabled
         prefs[Keys.SUPER_RES] = s.superResolutionEnabled
@@ -302,6 +316,7 @@ class CameraSettingsDataStore(private val context: Context) {
         prefs[Keys.CLARITY] = s.clarityAmount
         prefs[Keys.CONTRAST] = s.contrastAmount
         prefs[Keys.SPLASH_SPEED] = s.splashSpeed
+        prefs[Keys.BRIGHTNESS] = s.brightness
         prefs[Keys.ZOOM_MS] = s.zoomDurationMs
         prefs[Keys.ZOOM_CURVE] = s.zoomCurve.ordinal.toFloat()
         prefs[Keys.BLUR_STYLE] = s.blurStyle.ordinal.toFloat()

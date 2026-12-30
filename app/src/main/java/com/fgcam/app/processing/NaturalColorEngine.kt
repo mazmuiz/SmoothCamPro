@@ -11,7 +11,7 @@ import kotlin.math.min
  * compression, very mild midtone contrast and a subtle warm-neutral highlight bias.
  */
 object NaturalColorEngine {
-    suspend fun apply(source: Bitmap, strength: Float = 0.18f): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun apply(source: Bitmap, strength: Float = 0.18f, saturationScale: Float = 1.0f): Bitmap = withContext(Dispatchers.Default) {
         if (source.isRecycled || source.width <= 0 || source.height <= 0) return@withContext source
         val amount = strength.coerceIn(0f, 0.35f)
         if (amount <= 0.001f) return@withContext source
@@ -33,7 +33,7 @@ object NaturalColorEngine {
             val chroma = maxC - minC
             // Restrained chroma compression prevents neon foliage and oversaturated skin.
             val excess = ((chroma - 0.48f) / 0.52f).coerceIn(0f, 1f)
-            val scale = 1f - amount * excess
+            val scale = (1f - amount * excess) * saturationScale.coerceIn(0.7f, 1.3f)
             // Gentle midtone contrast; leave deep shadows and specular highlights protected.
             val midtone = (1f - kotlin.math.abs(2f * y - 1f)).coerceIn(0f, 1f)
             val contrastOffset = (y - 0.5f) * (0.035f * amount / 0.35f) * midtone

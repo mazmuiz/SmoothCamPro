@@ -115,7 +115,7 @@ fun IrisSplash(modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "GeoCam",
+                text = "GoCam",
                 color = Color.White,
                 fontSize = 34.sp,
                 fontWeight = FontWeight.SemiBold,

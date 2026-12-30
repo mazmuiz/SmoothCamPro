@@ -67,7 +67,7 @@ class VideoRecorder(private val context: Context) {
                     android.os.Environment.getExternalStoragePublicDirectory(
                         android.os.Environment.DIRECTORY_MOVIES
                     ),
-                    "FGCAM"
+                    "GoCam"
                 ).apply { mkdirs() }
                 videoCapture.output.prepareRecording(
                     context,

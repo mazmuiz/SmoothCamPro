@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">X.PHOTON</string>
+    <string name="app_name">GoCam</string>
     <string name="cd_shutter">Tombol rana kamera</string>
     <string name="cd_settings">Pengaturan kamera</string>
     <string name="cd_flash">Mode kilat</string>

@@ -107,6 +107,9 @@ class CameraViewModel @Inject constructor(
         cameraController.setZoom(zoomRatio)
     }
 
+    fun supportedZoomPresets(candidates: List<Float>): List<Float> =
+        cameraController.supportedZoomPresets(candidates)
+
     fun tapFocus(
         factory: MeteringPointFactory,
         x: Float,

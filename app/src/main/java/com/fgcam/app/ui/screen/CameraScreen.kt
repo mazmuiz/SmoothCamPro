@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.screen
 
+import androidx.compose.material.icons.outlined.Tune
 import com.fgcam.app.domain.model.lutActive
 import com.fgcam.app.ui.components.ToolPanel
 import androidx.compose.ui.layout.ContentScale
@@ -131,6 +132,7 @@ fun CameraScreen(
     val torchOn by cameraViewModel.torchOn.collectAsState()
     val supports10BitHdr = remember { cameraViewModel.supports10BitHdrVideo() }
 
+    val ripple = remember { Animatable(0f) }
     val fire: () -> Unit = {
         if (settings.hapticEnabled) {
             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -145,7 +147,18 @@ fun CameraScreen(
                 }
             }
         }
+        scope.launch {
+            ripple.snapTo(0f)
+            ripple.animateTo(1f, tween(durationMillis = 520))
+        }
         cameraViewModel.triggerShutter()
+    }
+    // Preset zoom mengikuti lensa aktif; diperbarui berkala karena kamera baru terikat setelah layar tampil.
+    val zoomPresets by androidx.compose.runtime.produceState(listOf(1f, 2f, 5f)) {
+        while (true) {
+            value = cameraViewModel.supportedZoomPresets(listOf(0.5f, 1f, 2f, 3f, 5f))
+            delay(700)
+        }
     }
     var countdown by remember { mutableStateOf(0) }
     var timerJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -274,7 +287,7 @@ fun CameraScreen(
                 .swipeModes { selectMode(modeIndex + it) }
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoomChange, _ ->
-                        val nextZoom = (settings.zoomRatio * zoomChange).coerceIn(1.0f, 4.0f)
+                        val nextZoom = (settings.zoomRatio * zoomChange).coerceIn(1.0f, 8.0f)
                         settingsViewModel.setZoom(nextZoom)
                         cameraViewModel.setZoom(nextZoom)
                     }
@@ -308,6 +321,11 @@ fun CameraScreen(
                     )
                 }
         )
+        if (settings.brightness != 0f && settings.mode != CameraMode.VIDEO && settings.mode != CameraMode.CINEMATIC) {
+            Box(Modifier.fillMaxSize().background(
+                (if (settings.brightness > 0f) Color.White else Color.Black)
+                    .copy(alpha = kotlin.math.abs(settings.brightness) * 0.43f)))
+        }
 
         val lutFrameNow = lutFrame
         if (settings.lutActive && lutFrameNow != null) {
@@ -383,6 +401,19 @@ fun CameraScreen(
             }
         }
 
+        if (ripple.value > 0f && ripple.value < 1f) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height - 120.dp.toPx())
+                val r = size.minDimension * 0.08f + size.minDimension * 0.6f * ripple.value
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.35f * (1f - ripple.value)),
+                    radius = r,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
+                )
+            }
+        }
+
         if (splash.value > 0f) {
             Box(
                 modifier = Modifier
@@ -413,6 +444,26 @@ fun CameraScreen(
                 .align(Alignment.TopCenter)
                 .padding(horizontal = 12.dp, vertical = 12.dp)
         )
+
+        if (!isRecording) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 70.dp, end = 16.dp)
+                    .size(42.dp)
+                    .glassPressable(cornerRadius = 21.dp) {
+                        toolsOpen = false
+                        settingsOpen = true
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Settings,
+                    contentDescription = "Pengaturan",
+                    tint = FgCamTextPrimary
+                )
+            }
+        }
 
         if (settings.autoTrackEnabled) {
             Row(
@@ -495,7 +546,7 @@ fun CameraScreen(
                 )
                 ToolPanel(
                     tools,
-                    slider = modeSlider(sliderKey, settings, settingsViewModel),
+                    slider = modeSlider(sliderKey, settings, settingsViewModel) { cameraViewModel.setZoom(it) },
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
@@ -521,7 +572,7 @@ fun CameraScreen(
                 },
                 modifier = Modifier
                     .padding(horizontal = 4.dp),
-                supportedZooms = listOf(1f, 2f, 5f)
+                supportedZooms = zoomPresets
             )
 
             Column(
@@ -576,11 +627,8 @@ fun CameraScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "•••",
-                                color = FgCamTextPrimary,
-                                style = androidx.compose.material3.MaterialTheme.typography.labelLarge
-                            )
+                            Icon(androidx.compose.material.icons.Icons.Outlined.Tune, "Panel alat",
+                                tint = FgCamTextPrimary, modifier = Modifier.size(22.dp))
                         }
                     }
                     Box(
@@ -609,6 +657,15 @@ fun CameraScreen(
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
 
+            }
+        }
+
+        val saving by cameraViewModel.saveProgress.collectAsState()
+        if (saving != null) {
+            Column(Modifier.align(Alignment.Center).liquidGlass(cornerRadius = 24.dp).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
+                Text("Menyimpan…", color = Color.White)
             }
         }
 
@@ -664,6 +721,7 @@ fun CameraScreen(
                 onSetVideoFps = { settingsViewModel.setVideoFps(it) },
                 onSetExposureEv = { settingsViewModel.setExposureEv(it) },
                 onApplyLook = { settingsViewModel.applyNeutralLook() },
+                onCycleLookProfile = { settingsViewModel.cycleLookProfile() },
                 onClarityChange = { settingsViewModel.setClarity(it) },
                 onToggleSmooth = { settingsViewModel.setSmooth(it) },
                 onToggleNaturalSkinTone = { settingsViewModel.setNaturalSkinTone(it) },
@@ -671,6 +729,7 @@ fun CameraScreen(
                 onContrastChange = { settingsViewModel.setContrast(it) },
                 onToggleLive = { settingsViewModel.setLive(it) },
                 onSetLiveSeconds = { settingsViewModel.setLiveSeconds(it) },
+                onResetSettings = { settingsViewModel.resetSettings() },
                 onToggleAiBokeh = { settingsViewModel.setAiBokeh(it) },
                 onBokehStrength = { settingsViewModel.setBokehStrength(it) },
                 onSetStabilization = { settingsViewModel.setStabilization(it) },

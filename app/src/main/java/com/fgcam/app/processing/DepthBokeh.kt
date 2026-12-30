@@ -65,6 +65,34 @@ object DepthBokeh {
 
     fun isAvailable(): Boolean = interp() != null
 
+    private val selfie: Interpreter? by lazy {
+        runCatching {
+            val fd = appContext!!.assets.openFd("models/selfie_segmenter.tflite")
+            FileInputStream(fd.fileDescriptor).channel.use {
+                Interpreter(it.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength))
+            }
+        }.onFailure { Timber.e(it, "Gagal memuat selfie segmenter") }.getOrNull()
+    }
+
+    /** Mask orang 256x256 (1 = orang); null jika tidak ada orang yang cukup besar. */
+    @Synchronized
+    private fun personMask(src: Bitmap): FloatArray? = runCatching {
+        val model = selfie ?: return null
+        val side = 256
+        val scaled = Bitmap.createScaledBitmap(src, side, side, true)
+        val pixels = IntArray(side * side)
+        scaled.getPixels(pixels, 0, side, 0, 0, side, side)
+        if (scaled !== src) scaled.recycle()
+        val input = ByteBuffer.allocateDirect(12 * side * side).order(ByteOrder.nativeOrder())
+        for (p in pixels) for (shift in intArrayOf(16, 8, 0)) input.putFloat(((p shr shift) and 0xFF) / 255f)
+        input.rewind()
+        val output = ByteBuffer.allocateDirect(4 * side * side).order(ByteOrder.nativeOrder())
+        model.run(input, output)
+        output.rewind()
+        val mask = FloatArray(side * side) { output.float.coerceIn(0f, 1f) }
+        mask.takeIf { m -> m.count { it > 0.5f } > m.size * 0.04f }
+    }.getOrNull()
+
     /** Menghasilkan bitmap dengan blur berbasis estimasi depth, atau null jika gagal. */
     fun apply(
         src: Bitmap,
@@ -74,6 +102,9 @@ object DepthBokeh {
     ): Bitmap? {
         val it = interp() ?: return null
         return try {
+            personMask(src)?.let { mask ->
+                return blend(src, smoothDepth(mask, 256, smoothness), 256, strength, style, 1f)
+            }
             val prediction = estimateDepth(it, src) ?: return null
             blend(src, smoothDepth(prediction.first, prediction.second, smoothness),
                 prediction.second, strength, style)
@@ -259,10 +290,10 @@ object DepthBokeh {
         return out
     }
 
-    private fun blend(src: Bitmap, depth: FloatArray, side: Int, strength: Float, style: BlurStyle): Bitmap {
+    private fun blend(src: Bitmap, depth: FloatArray, side: Int, strength: Float, style: BlurStyle, focusOverride: Float? = null): Bitmap {
         val w = src.width
         val h = src.height
-        val focus = depth[(side / 2) * side + side / 2]
+        val focus = focusOverride ?: depth[(side / 2) * side + side / 2]
 
         val sw = max(1, w / 4)
         val sh = max(1, h / 4)

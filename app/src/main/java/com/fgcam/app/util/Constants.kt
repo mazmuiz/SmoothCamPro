@@ -1,7 +1,7 @@
 package com.fgcam.app.util
 
 object Constants {
-    const val APP_NAME = "FGCAM"
+    const val APP_NAME = "GoCam"
     const val VERSION_NAME = "2.0.0"
     const val DEFAULT_PREVIEW_WIDTH = 1920
     const val DEFAULT_PREVIEW_HEIGHT = 1080

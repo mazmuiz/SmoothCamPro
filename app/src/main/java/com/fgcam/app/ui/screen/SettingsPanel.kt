@@ -113,6 +113,7 @@ fun SettingsPanel(
     onSetVideoFps: (Int) -> Unit,
     onSetExposureEv: (Float) -> Unit,
     onApplyLook: () -> Unit,
+    onCycleLookProfile: () -> Unit,
     onClarityChange: (Float) -> Unit,
     onToggleSmooth: (Boolean) -> Unit,
     onToggleNaturalSkinTone: (Boolean) -> Unit,
@@ -120,6 +121,7 @@ fun SettingsPanel(
     onContrastChange: (Float) -> Unit,
     onToggleLive: (Boolean) -> Unit,
     onSetLiveSeconds: (Int) -> Unit,
+    onResetSettings: () -> Unit,
     onToggleAiBokeh: (Boolean) -> Unit,
     onBokehStrength: (Float) -> Unit,
     onSetStabilization: (com.fgcam.app.domain.model.StabilizationMode) -> Unit,
@@ -215,7 +217,13 @@ fun SettingsPanel(
                 style = FgCamTypography.titleSmall,
                 color = FgCamTextPrimary
             )
-            Box(modifier = Modifier.width(48.dp))
+            IconButton(onClick = onResetSettings, modifier = Modifier.liquidGlass(cornerRadius = 50.dp)) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Refresh,
+                    contentDescription = "Reset pengaturan",
+                    tint = FgCamAccent
+                )
+            }
         }
 
         LazyVerticalGrid(
@@ -290,6 +298,33 @@ fun SettingsPanel(
                             onClick = { onToggleLive(!settings.liveEnabled) }
                         )
                     }
+            }
+            if (settings.liveEnabled) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.fgcam.app.domain.model.LIVE_DURATION_OPTIONS.forEach { sec ->
+                            val selected = settings.liveSeconds == sec
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (selected) Color(0x40FFFFFF) else Color(0x14FFFFFF))
+                                    .clickable { onSetLiveSeconds(sec) }
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$sec d",
+                                    color = if (selected) Color.White else Color(0xFFAAA8A1),
+                                    fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
             }
             item {
                 Box(modifier = Modifier.fillMaxWidth()) {
@@ -549,6 +584,28 @@ fun SettingsPanel(
             }
             item(span = fullWidth) {
                 Box(modifier = Modifier.fillMaxWidth()) { SectionHeader(text = "Hasil foto") }
+            }
+            item(span = fullWidth) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    val lookName = when (settings.lookProfileId) {
+                        "leica_authentic" -> "Leica Authentic · GoCam"
+                        "leica_vibrant" -> "Leica Vibrant · GoCam"
+                        "pixel_natural" -> "Pixel Natural · GoCam"
+                        "pixel_hdr" -> "Pixel HDR · GoCam"
+                        "cinematic" -> "Cinematic"
+                        "night_pro" -> "Night Pro"
+                        "portrait_natural" -> "Portrait Natural"
+                        "professional_neutral" -> "Professional Neutral"
+                        else -> "Natural"
+                    }
+                    FeatureTile(
+                        title = "Profil warna & pemrosesan",
+                        description = "Ketuk untuk mengganti profil. Parameter dipakai oleh pipeline foto dan tersimpan otomatis. Profil Leica/Pixel adalah simulasi GoCam, bukan file OEM.",
+                        status = lookName,
+                        active = settings.lookProfileId != "natural",
+                        onClick = onCycleLookProfile
+                    )
+                }
             }
             item {
                 Box(modifier = Modifier.fillMaxWidth()) {

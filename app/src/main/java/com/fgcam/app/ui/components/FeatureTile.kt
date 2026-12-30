@@ -35,7 +35,9 @@ fun FeatureTile(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(text = title, style = FgCamTypography.labelSmall, color = FgCamTextPrimary, maxLines = 3)
-        if (!status.isNullOrBlank()) {
+        if (status == "AKTIF" || status == "NONAKTIF" || status == "RAW AKTIF" || status == "JPEG NORMAL") {
+            IosSwitch(active)
+        } else if (!status.isNullOrBlank()) {
             Text(text = status, style = FgCamTypography.labelMedium, color = if (active) FgCamAccent else FgCamTextSecondary, maxLines = 1)
         }
     }

@@ -161,6 +161,15 @@ class SettingsViewModel @Inject constructor(
         settingsDataStore.update { it.copy(hdr10BitVideoEnabled = enabled) }
     }
 
+
+    fun cycleLookProfile() = viewModelScope.launch {
+        val ids = com.fgcam.app.processing.FgcamProfileCatalog.PROFILE_IDS
+        settingsDataStore.update { current ->
+            val index = ids.indexOf(current.lookProfileId).coerceAtLeast(0)
+            current.copy(lookProfileId = ids[(index + 1) % ids.size])
+        }
+    }
+
     fun applyNeutralLook() = viewModelScope.launch {
         settingsDataStore.update { LookProfile.neutral(it) }
     }
@@ -239,7 +248,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setLiveSeconds(seconds: Int) = viewModelScope.launch {
-        settingsDataStore.update { s -> s.copy(liveSeconds = com.fgcam.app.domain.model.LIVE_DURATION_SECONDS) }
+        settingsDataStore.update { s -> s.copy(liveSeconds = com.fgcam.app.domain.model.normalizeLiveSeconds(seconds)) }
+    }
+
+    fun setBrightness(v: Float) = viewModelScope.launch {
+        settingsDataStore.update { it.copy(brightness = v.coerceIn(-0.5f, 0.5f)) }
     }
 
     fun setSplashSpeed(speed: Float) = viewModelScope.launch {
@@ -302,6 +315,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setClarity(amount: Float) = viewModelScope.launch {
         settingsDataStore.update { s -> s.copy(clarityAmount = amount.coerceIn(0f, 1f)) }
+    }
+
+    fun resetSettings() = viewModelScope.launch {
+        settingsDataStore.resetToDefaults()
     }
 
     fun setExposureEv(ev: Float) = viewModelScope.launch {

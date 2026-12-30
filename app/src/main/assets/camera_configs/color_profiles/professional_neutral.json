@@ -1,0 +1,17 @@
+{
+  "id": "professional_neutral",
+  "name": "Professional Neutral",
+  "description": "Parameter konservatif untuk hasil dasar dan penyuntingan lanjutan.",
+  "origin": "FGCAM original neutral tuning",
+  "parameters": {
+    "sharpening": 0.1,
+    "cameraSharpness": 0.1,
+    "clarity": 0.04,
+    "contrast": 0.0,
+    "saturation": 1.0,
+    "naturalSkinTone": false,
+    "hdr": false,
+    "noiseReduction": "OFF",
+    "colorStrength": 0.1
+  }
+}

@@ -28,7 +28,7 @@ import com.fgcam.app.domain.usecase.MergeHdrBracketUseCase
 import com.fgcam.app.processing.AdaptiveSharpening
 import com.fgcam.app.processing.BitmapPool
 import com.fgcam.app.processing.HdrMerger
-import com.fgcam.app.processing.ImageProcessor
+import com.fgcam.app.processing.ImageProcessor\nimport com.fgcam.app.processing.FgcamProfileCatalog
 import com.fgcam.app.processing.LutApplier
 import com.fgcam.app.processing.LutLoader
 import com.fgcam.app.processing.NoiseReducer
