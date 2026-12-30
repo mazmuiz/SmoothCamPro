@@ -140,7 +140,7 @@ fun modeTools(
 
 /** Slider untuk tombol yang dipilih; null jika tidak ada. */
 fun modeSlider(key: String?, s: CameraSettings, vm: SettingsViewModel, onZoom: (Float) -> Unit): ToolSlider? = when (key) {
-    "ZOOM" -> ToolSlider(key, s.zoomRatio, 1f..8f) { onZoom(it); vm.setZoom(it) }
+    "ZOOM" -> ToolSlider(key, s.zoomRatio, 0.5f..10f) { onZoom(it); vm.setZoom(it) }
     "PENCAHAYAAN" -> ToolSlider(key, s.brightness, -0.5f..0.5f) { vm.setBrightness(it) }
     "EXPOSURE" -> ToolSlider(key, s.exposureEv, -2f..2f) { vm.setExposureEv(it) }
     "KUAT WALKING" -> ToolSlider(key, s.walkingStabilizationIntensity) { vm.setWalkingStabilizationIntensity(it) }

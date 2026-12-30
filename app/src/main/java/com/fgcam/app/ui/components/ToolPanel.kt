@@ -56,7 +56,7 @@ fun ToolPanel(tools: List<Tool>, slider: ToolSlider?, modifier: Modifier = Modif
                     Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
                         if (tool.isSwitch) IosSwitch(tool.active)
                         else if (tool.icon != null) Icon(tool.icon, null, tint = if (tool.active) Color(0xFFF4F5F5) else Color(0xFFB9BEC1), modifier = Modifier.size(20.dp))
-                        else Text(tool.text.ifBlank { "·" }, color = Color.White, fontSize = 12.sp, maxLines = 1)
+                        else Text(tool.text.ifBlank { "·" }, color = com.fgcam.app.ui.theme.FgCamTextPrimary, fontSize = 12.sp, maxLines = 1)
                     }
                     // Label ala iOS: caption, tidak dipotong, satu baris.
                     Text(tool.label, color = if (tool.active) Color(0xFFF0F2F3) else Color(0xFFB8BEC1), style = com.fgcam.app.ui.theme.FgCamTypography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -72,8 +72,8 @@ fun ToolPanel(tools: List<Tool>, slider: ToolSlider?, modifier: Modifier = Modif
                     slider.label == "ZOOM" || slider.label == "SPLASH" -> "%.1fx".format(slider.value)
                     slider.label == "ZOOM MS" -> "${slider.value.toInt()} ms"
                     else -> "${(slider.value * 100).toInt()}%"
-                }, color = Color.White, style = com.fgcam.app.ui.theme.FgCamTypography.labelMedium)
-                Slider(value = slider.value, onValueChange = slider.onChange, valueRange = slider.range, modifier = Modifier.height(28.dp), colors = SliderDefaults.colors(thumbColor = Color(0xFFF0F2F3), activeTrackColor = Color(0xFFCFD4D7), inactiveTrackColor = Color(0x44FFFFFF)))
+                }, color = com.fgcam.app.ui.theme.FgCamTextPrimary, style = com.fgcam.app.ui.theme.FgCamTypography.labelMedium)
+                ModernSlider(slider.value, slider.range, slider.onChange)
             }
         }
     }

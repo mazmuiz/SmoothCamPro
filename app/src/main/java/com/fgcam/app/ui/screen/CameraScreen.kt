@@ -157,7 +157,7 @@ fun CameraScreen(
     // Preset zoom mengikuti lensa aktif; diperbarui berkala karena kamera baru terikat setelah layar tampil.
     val zoomPresets by androidx.compose.runtime.produceState(listOf(1f, 2f, 5f)) {
         while (true) {
-            value = cameraViewModel.supportedZoomPresets(listOf(0.5f, 1f, 2f, 3f, 5f))
+            value = cameraViewModel.supportedZoomPresets(listOf(0.5f, 1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f))
             delay(700)
         }
     }
@@ -288,7 +288,7 @@ fun CameraScreen(
                 .swipeModes { selectMode(modeIndex + it) }
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoomChange, _ ->
-                        val nextZoom = (settings.zoomRatio * zoomChange).coerceIn(1.0f, 8.0f)
+                        val nextZoom = (settings.zoomRatio * zoomChange).coerceIn(0.5f, 10.0f)
                         settingsViewModel.setZoom(nextZoom)
                         cameraViewModel.setZoom(nextZoom)
                     }
@@ -488,8 +488,8 @@ fun CameraScreen(
                 active = true,
                 onClick = { cameraViewModel.clearStatusMessage() },
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 64.dp)
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 230.dp)
             )
         }
 
@@ -661,15 +661,6 @@ fun CameraScreen(
             }
         }
 
-        val saving by cameraViewModel.saveProgress.collectAsState()
-        if (saving != null) {
-            Column(Modifier.align(Alignment.Center).liquidGlass(cornerRadius = 24.dp).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
-                Text("Menyimpan…", color = Color.White)
-            }
-        }
-
         AnimatedVisibility(
             visible = settingsOpen,
             enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.985f),
@@ -750,51 +741,12 @@ fun CameraScreen(
             }
         }
         // Lapisan simpan berada paling atas agar kontrol kamera tidak tertimpa.
-        saveProgress?.let { progress ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.30f))
-                    .clickable(enabled = true, onClick = {}),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    modifier = Modifier
-                        .liquidGlass(cornerRadius = 22.dp, activeGlow = true)
-                        .padding(horizontal = 26.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "MENYIMPAN MEDIA",
-                        style = FgCamTypography.labelMedium,
-                        color = FgCamTextPrimary
-                    )
-                    if (progress < 0f) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.width(220.dp),
-                            color = FgCamAccent,
-                            trackColor = Color(0x33FFFFFF)
-                        )
-                    } else {
-                        LinearProgressIndicator(
-                            progress = progress.coerceIn(0f, 1f),
-                            modifier = Modifier.width(220.dp),
-                            color = FgCamAccent,
-                            trackColor = Color(0x33FFFFFF)
-                        )
-                        Text(
-                            text = "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
-                            style = FgCamTypography.labelSmall,
-                            color = FgCamAccent
-                        )
-                    }
-                    Text(
-                        text = "Jangan tutup aplikasi dulu",
-                        style = FgCamTypography.labelSmall,
-                        color = com.fgcam.app.ui.theme.FgCamTextSecondary
-                    )
-                }
+        if (saveProgress != null) {
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 230.dp)
+                .liquidGlass(cornerRadius = 50.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = FgCamAccent, strokeWidth = 2.dp)
+                Text("Memproses & menyimpan…", color = FgCamTextPrimary, style = FgCamTypography.labelMedium)
             }
         }
 

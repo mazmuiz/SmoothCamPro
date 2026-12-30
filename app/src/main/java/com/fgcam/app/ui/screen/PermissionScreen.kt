@@ -95,7 +95,7 @@ fun PermissionScreen(onFinish: () -> Unit) {
                                 .background(if (done) FgCamSuccess else Color(0x33FFFFFF)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(if (done) "✓" else "${index + 1}", style = FgCamTypography.labelSmall, color = Color.White)
+                            Text(if (done) "✓" else "${index + 1}", style = FgCamTypography.labelSmall, color = com.fgcam.app.ui.theme.FgCamTextPrimary)
                         }
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(

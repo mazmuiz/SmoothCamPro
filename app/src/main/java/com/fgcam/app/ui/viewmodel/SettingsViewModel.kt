@@ -122,7 +122,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setZoom(zoom: Float) = viewModelScope.launch {
-        settingsDataStore.update { it.copy(zoomRatio = zoom.coerceIn(1f, 4f)) }
+        settingsDataStore.update { it.copy(zoomRatio = zoom.coerceIn(0.5f, 10f)) }
     }
 
     fun setSharpening(amount: Float) = viewModelScope.launch {

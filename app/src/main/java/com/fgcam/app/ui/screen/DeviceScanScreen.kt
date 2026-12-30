@@ -58,9 +58,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val ScanBg = Color(0xFF090A0A)
-private val Ice = Color(0xFFF0EEE8)
-private val Muted = Color(0xFFAAA8A1)
+private val ScanBg = Color(0xFFF7F3EA)
+private val Ice = Color(0xFF1B2233)
+private val Muted = Color(0xFF8A6D3B)
 private val Rainbow = listOf(
     Color(0xFFE1DDD3), Color(0xFF96938A), Color(0xFF55544F), Color(0xFFBDB9AF), Color(0xFFE1DDD3)
 )
@@ -129,21 +129,14 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
 
     Box(
         Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF24282B), ScanBg, Color(0xFF101315)))
+            Brush.verticalGradient(listOf(Color.White, ScanBg, Color(0xFFE9EEF7)))
         )
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-            val colors = listOf(Color(0xFF7B3FF2), Color(0xFF1FA2FF), Color(0xFFE0479E))
-            for (i in 0 until 150) {
-                val f = i / 150f
-                val a = Math.toRadians((rotation * (if (reduceMotion) 0f else 1f) + (i % 3) * 120f + f * 420f).toDouble())
-                val r = size.width * (0.06f + f * 0.7f)
-                val p = c + androidx.compose.ui.geometry.Offset((kotlin.math.cos(a) * r).toFloat(), (kotlin.math.sin(a) * r).toFloat())
-                val rad = size.width * (0.05f + f * 0.09f)
-                drawCircle(Brush.radialGradient(listOf(colors[i % 3].copy(alpha = .16f), Color.Transparent), p, rad), rad, p)
-                if (i % 2 == 0) drawCircle(Color.White.copy(alpha = .5f * pulse), 1.5f, c + (p - c) * 1.25f)
-            }
+            val gold = Color(0xFFB8975A)
+            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * .34f)
+            for (i in 1..4) drawCircle(gold.copy(alpha = .22f / i), size.width * (.22f + i * .12f), c,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
         }
 
         Column(
@@ -162,19 +155,22 @@ fun DeviceScanScreen(onFinished: (DeviceReport) -> Unit) {
             Text(
                 text = if (done) "SCANNING SELESAI" else "PROSES SCANNING",
                 color = Ice,
-                fontSize = 21.sp,
+                fontSize = 24.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                 letterSpacing = 1.1.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(18.dp))
 
-            CinematicScanBar(
-                progress = animatedProgress,
-                sweep = if (reduceMotion) .5f else sweep,
-                done = done,
-                stepText = "${steps.size} / ${scanner.totalSteps} pemeriksaan",
-                modifier = Modifier.fillMaxWidth()
-            )
+            Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(progress = 1f, modifier = Modifier.fillMaxSize(), color = Color(0x22B8975A), strokeWidth = 8.dp)
+                androidx.compose.material3.CircularProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxSize(), color = Color(0xFFB8975A), strokeWidth = 8.dp)
+                if (!done) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(150.dp), color = Color(0xFF1B2233), strokeWidth = 1.5.dp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${(animatedProgress * 100).toInt()}%", color = Ice, fontSize = 38.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+                    Text("${steps.size} / ${scanner.totalSteps}", color = Muted, fontSize = 11.sp)
+                }
+            }
 
             Spacer(Modifier.height(14.dp))
             Row(

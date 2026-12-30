@@ -414,7 +414,7 @@ class CameraController(
         } else {
             zoomRatio
         }
-        val supportedMax = minOf(camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f, 8f)
+        val supportedMax = minOf(camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f, 10f)
         val safeTarget = target.coerceIn(1f, supportedMax.coerceAtLeast(1f))
         camera?.cameraControl?.setZoomRatio(safeTarget)
     }

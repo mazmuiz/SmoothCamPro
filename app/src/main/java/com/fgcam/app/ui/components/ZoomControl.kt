@@ -1,5 +1,8 @@
 package com.fgcam.app.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -29,12 +32,21 @@ fun ZoomControl(
     modifier: Modifier = Modifier,
     supportedZooms: List<Float> = listOf(1f, 2f, 3f, 4f, 5f)
 ) {
+    val zooms = supportedZooms.distinct().sorted()
+    Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+    if (zooms.size > 1) {
+        Row(Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            ModernSlider(zoomRatio, zooms.first()..zooms.last(), onSelectZoom, Modifier.weight(1f))
+            Text("%.1f×".format(zoomRatio), style = FgCamTypography.labelSmall, color = FgCamTextPrimary)
+        }
+    }
     Row(
-        modifier = modifier,
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        supportedZooms.distinct().sorted().forEach { value ->
+        zooms.forEach { value ->
             val active = abs(zoomRatio - value) < 0.12f
             val scale by animateFloatAsState(if (active) 1.06f else 1f, tween(180), label = "zoomScale")
             Box(
@@ -49,7 +61,7 @@ fun ZoomControl(
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) {
                     Text(
-                        text = if (active) "${value.toInt()}×" else "${value.toInt()}",
+                        text = if (active) "${if (value < 1f) "0.5" else value.toInt().toString()}×" else if (value < 1f) "0.5" else "${value.toInt()}",
                         style = FgCamTypography.labelSmall,
                         color = if (active) FgCamAccent else FgCamTextPrimary
                     )
@@ -58,4 +70,4 @@ fun ZoomControl(
         }
     }
 }
-
+}

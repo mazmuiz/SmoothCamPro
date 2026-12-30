@@ -53,8 +53,6 @@ fun GlassTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .liquidGlass(cornerRadius = 22.dp)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -62,13 +60,14 @@ fun GlassTopBar(
             modifier = androidx.compose.ui.Modifier
                 .weight(1f)
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (settings.hdrUltraEnabled) {
                 Text(
                     text = stringResource(id = R.string.label_hdr),
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = FgCamSuccess
                 )
             }
@@ -76,6 +75,7 @@ fun GlassTopBar(
                 Text(
                     text = stringResource(id = R.string.label_cinema_24),
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = FgCamAccent
                 )
             }
@@ -83,6 +83,7 @@ fun GlassTopBar(
                 Text(
                     text = "LIVE ${settings.liveSeconds}s",
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = FgCamAccent
                 )
             }
@@ -90,6 +91,7 @@ fun GlassTopBar(
                 Text(
                     text = stringResource(id = R.string.label_walk_mode),
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = FgCamAccent
                 )
             }
@@ -97,6 +99,7 @@ fun GlassTopBar(
                 Text(
                     text = stringResource(id = R.string.label_log),
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = FgCamAccent
                 )
             }
@@ -108,6 +111,7 @@ fun GlassTopBar(
                         stringResource(id = R.string.label_8bit)
                     },
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = if (settings.hdr10BitVideoEnabled && supports10BitHdr) {
                         FgCamSuccess
                     } else {
@@ -130,7 +134,7 @@ fun GlassTopBar(
                 text = eisStatus.badgeLabel,
                 style = FgCamTypography.labelSmall,
                 color = eisColor,
-                modifier = Modifier.alpha(
+                modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp).alpha(
                     if (eisStatus.eisActive || eisStatus.oisActive) eisPulseAlpha else 1f
                 )
             )
@@ -138,6 +142,7 @@ fun GlassTopBar(
                 Text(
                     text = stringResource(id = R.string.label_thermal_reduced),
                     style = FgCamTypography.labelSmall,
+                    modifier = Modifier.liquidGlass(cornerRadius = 50.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                     color = FgCamDanger
                 )
             }

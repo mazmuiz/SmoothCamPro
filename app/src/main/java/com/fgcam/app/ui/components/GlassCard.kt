@@ -38,14 +38,12 @@ fun Modifier.liquidGlass(
     val shape = RoundedCornerShape(cornerRadius)
     // Material iOS 13 dark: abu-abu dingin, semi-transparan, bukan hitam pekat.
     val surface = if (activeGlow) {
-        listOf(Color(0x66FFFFFF), Color(0x38AEB8C8), Color(0x4D20242C))
+        listOf(Color(0xF5FFFFFF), Color(0xE6E3F1FF), Color(0xF0FFFFFF))
     } else {
-        listOf(Color(0x40FFFFFF), Color(0x2410141C), Color(0x3310141C))
+        listOf(Color(0xD9FFFFFF), Color(0xBFF7FAFF), Color(0xCCFFFFFF))
     }
     // Garis tepi hairline tipis, lebih terang di atas.
-    val rim = Brush.linearGradient(
-        listOf(Color(0x59FFFFFF), Color(0x14FFFFFF), Color(0x26FFFFFF))
-    )
+    val rim = Brush.linearGradient(listOf(Color.White, Color(0x66FFFFFF), Color(0xCCFFFFFF)))
     return this
         .shadow(if (activeGlow) 14.dp else 8.dp, shape, clip = false)
         .clip(shape)
