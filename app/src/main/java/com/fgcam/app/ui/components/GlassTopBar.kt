@@ -52,7 +52,7 @@ fun GlassTopBar(
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxWidth(),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
