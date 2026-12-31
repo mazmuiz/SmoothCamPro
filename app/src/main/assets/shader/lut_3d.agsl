@@ -1,3 +1,0 @@
-// Deprecated placeholder retained for asset compatibility.
-// LUT rendering is performed by processing/LutApplier.kt until a tested GPU
-// 3D-LUT texture pipeline is implemented. This shader intentionally is not used.
