@@ -3,6 +3,9 @@ name: release
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -28,8 +31,7 @@ jobs:
           KEY_ALIAS: upload
           KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle --no-daemon :app:assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+      - name: Upload ke Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}-${{ github.run_attempt }}" app/build/outputs/apk/release/*.apk --title "Build ${{ github.run_number }}" --target "$GITHUB_SHA"
