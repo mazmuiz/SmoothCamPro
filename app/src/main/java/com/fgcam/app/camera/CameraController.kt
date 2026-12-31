@@ -15,6 +15,9 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.os.Trace
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraState
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
@@ -187,12 +190,7 @@ class CameraController(
                     FlashMode.AUTO -> ImageCapture.FLASH_MODE_AUTO
                     FlashMode.ON -> ImageCapture.FLASH_MODE_ON
                 }
-                val zoom = if (settings.walkingStabilizationEnabled) {
-                    (settings.zoomRatio * 1.1f).coerceAtLeast(1.1f)
-                } else {
-                    settings.zoomRatio
-                }
-                setZoom(zoom)
+                setZoom(settings.zoomRatio)
                 applyExposure(settings)
                 return
             }
@@ -348,16 +346,12 @@ class CameraController(
                 }
             }
             camera = boundCamera
+            reapplyZoomWhenOpen(lifecycleOwner, boundCamera)
             // Senter hanya untuk mode video; rebind mematikannya, jadi pasang lagi.
             if (!videoMode || !boundCamera.cameraInfo.hasFlashUnit()) _torchOn.value = false
             if (_torchOn.value) boundCamera.cameraControl.enableTorch(true)
             photoCaptureManager.cameraControl = boundCamera.cameraControl
-            val effectiveZoom = if (settings.walkingStabilizationEnabled) {
-                (settings.zoomRatio * 1.1f).coerceAtLeast(1.1f)
-            } else {
-                settings.zoomRatio
-            }
-            setZoom(effectiveZoom)
+            setZoom(settings.zoomRatio)
             applyExposure(settings)
             _cameraReady.value = true
             lastBindKey = key
@@ -402,21 +396,40 @@ class CameraController(
         }
     }
 
-    /** Preset zoom yang benar-benar didukung rentang zoom kamera aktif (mis. 0,5x hanya bila ultra-wide ada). */
-    fun supportedZoomPresets(candidates: List<Float>): List<Float> {
-        val zs = camera?.cameraInfo?.zoomState?.value ?: return listOf(1f)
-        return candidates.filter { it == 1f || it in zs.minZoomRatio..zs.maxZoomRatio }.distinct().sorted()
+    private val _zoomInfo = MutableStateFlow(ZoomInfo())
+    val zoomInfo: StateFlow<ZoomInfo> = _zoomInfo.asStateFlow()
+    private var requestedZoom = 1f
+    private var observedState: LiveData<CameraState>? = null
+    private var stateObserver: Observer<CameraState>? = null
+
+    /**
+     * Kamera yang baru dibuka (ganti mode/lensa, kembali dari background) mulai dari 1x,
+     * jadi zoom terakhir diterapkan ulang begitu statusnya OPEN.
+     */
+    private fun reapplyZoomWhenOpen(owner: LifecycleOwner, bound: Camera) {
+        stateObserver?.let { observedState?.removeObserver(it) }
+        val observer = Observer<CameraState> { state ->
+            if (state.type == CameraState.Type.OPEN) setZoom(requestedZoom)
+        }
+        stateObserver = observer
+        observedState = bound.cameraInfo.cameraState.also { it.observe(owner, observer) }
     }
 
+    /** [zoomRatio] adalah rasio pengguna; batasnya dibaca dari kamera yang sedang aktif. */
     fun setZoom(zoomRatio: Float) {
-        val target = if (currentSettings.walkingStabilizationEnabled) {
-            (zoomRatio * 1.1f).coerceAtLeast(1.1f)
-        } else {
-            zoomRatio
-        }
-        val supportedMax = minOf(camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f, 10f)
-        val safeTarget = target.coerceIn(1f, supportedMax.coerceAtLeast(1f))
-        camera?.cameraControl?.setZoomRatio(safeTarget)
+        requestedZoom = zoomRatio
+        val cam = camera ?: return
+        val state = cam.cameraInfo.zoomState.value ?: return
+        val hwMin = state.minZoomRatio
+        val hwMax = state.maxZoomRatio.coerceAtMost(10f).coerceAtLeast(hwMin)
+        // Walking stabilization memakai crop 1,1x di belakang layar.
+        val walking = currentSettings.walkingStabilizationEnabled
+        val factor = if (walking) 1.1f else 1f
+        val min = if (walking) 1f else hwMin
+        val max = (hwMax / factor).coerceAtLeast(min)
+        val ratio = zoomRatio.coerceIn(min, max)
+        cam.cameraControl.setZoomRatio((ratio * factor).coerceIn(hwMin, hwMax))
+        _zoomInfo.value = ZoomInfo(ratio, min, max)
     }
 
     fun tapFocus(

@@ -37,20 +37,6 @@ fun GlassToggle(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val thumbX by animateDpAsState(
-        targetValue = if (checked) 24.dp else 2.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "toggleThumb"
-    )
-    val thumbColor by animateColorAsState(
-        targetValue = if (checked) FgCamBackground else FgCamTextPrimary,
-        animationSpec = tween(durationMillis = 250),
-        label = "toggleThumbColor"
-    )
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -77,18 +63,6 @@ fun GlassToggle(
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .size(width = 48.dp, height = 26.dp)
-                .liquidGlass(cornerRadius = 13.dp, activeGlow = checked)
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = thumbX, y = 2.dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(thumbColor)
-            )
-        }
+        IosSwitch(checked)
     }
 }

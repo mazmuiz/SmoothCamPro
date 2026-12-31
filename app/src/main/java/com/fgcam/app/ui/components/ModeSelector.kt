@@ -92,8 +92,7 @@ fun ModeSelector(
 
     Box(
         modifier = modifier.fillMaxWidth().height(48.dp)
-            .liquidGlass(cornerRadius = 50.dp, activeGlow = true)
-            .clip(RoundedCornerShape(50)).draggable(
+            .clipToBounds().draggable(
             orientation = Orientation.Horizontal,
             enabled = enabled,
             state = rememberDraggableState { delta ->
@@ -110,16 +109,6 @@ fun ModeSelector(
         ),
         contentAlignment = Alignment.Center
     ) {
-        // lensa kaca: melar saat digeser
-        Box(
-            Modifier.width(itemWidth + 8.dp).height(42.dp)
-                .graphicsLayer {
-                    val d = kotlin.math.abs(position.value - position.value.roundToInt())
-                    scaleX = 1f + d * 0.3f
-                    scaleY = 1f - d * 0.12f
-                }
-                .liquidGlass(cornerRadius = 50.dp, activeGlow = true)
-        )
         labels.forEachIndexed { index, label ->
             Box(
                 Modifier

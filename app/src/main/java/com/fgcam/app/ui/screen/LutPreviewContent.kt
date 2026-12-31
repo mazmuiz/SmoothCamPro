@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.screen
 
+import com.fgcam.app.ui.ios.*
 import android.content.ContentUris
 import androidx.activity.compose.BackHandler
 import android.content.Context
@@ -20,9 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,8 +44,6 @@ import com.fgcam.app.domain.model.DeviceTier
 import com.fgcam.app.domain.model.Lut
 import com.fgcam.app.processing.BitmapPool
 import com.fgcam.app.processing.LutApplier
-import com.fgcam.app.ui.components.GlassButton
-import com.fgcam.app.ui.components.liquidGlass
 import com.fgcam.app.ui.theme.FgCamCharcoal
 import com.fgcam.app.ui.theme.FgCamGlassSurface
 import com.fgcam.app.ui.theme.FgCamTextPrimary
@@ -101,51 +98,22 @@ fun LutPreviewContent(
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            containerColor = FgCamGlassSurface,
-            title = { Text("Hapus media?", style = FgCamTypography.titleSmall, color = FgCamTextPrimary) },
-            text = {
-                Text(
-                    text = if (clipUri != null) {
-                        "Foto dan video pendamping Live akan dihapus permanen."
-                    } else {
-                        "Media ini akan dihapus permanen."
-                    },
-                    style = FgCamTypography.bodyMedium,
-                    color = FgCamTextSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete()
-                }) { Text("Hapus", color = Color(0xFFE57373)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text("Batal", color = FgCamTextPrimary)
-                }
-            }
+        IosActionSheet(
+            message = if (clipUri != null) "Foto dan video pendamping Live akan dihapus permanen."
+            else "Media ini akan dihapus permanen.",
+            action = "Hapus",
+            onAction = { confirmDelete = false; onDelete() },
+            onDismiss = { confirmDelete = false }
         )
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FgCamCharcoal)
-            .padding(12.dp),
+            .background(Color.Black),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .liquidGlass(cornerRadius = 18.dp)
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassButton(text = "Bagikan", active = false, onClick = onShare)
-        }
+        IosNavBar(title = if (isVideo) "Video" else "Foto", backLabel = "Album", onBack = onClose)
 
         // Area media. Foto Live: tekan dan tahan untuk memutar klip pendamping.
         Box(
@@ -231,20 +199,13 @@ fun LutPreviewContent(
             )
         }
 
-        // Bawah: HAPUS di tengah, KEMBALI di pojok kanan
-        Box(modifier = Modifier.fillMaxWidth().liquidGlass(cornerRadius = 18.dp).padding(5.dp)) {
-            GlassButton(
-                text = "Hapus",
-                active = false,
-                onClick = { confirmDelete = true },
-                modifier = Modifier.align(Alignment.Center)
-            )
-            GlassButton(
-                text = "Kembali",
-                active = false,
-                onClick = onClose,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
+        // Bilah alat bawah ala Photos: bagikan di kiri, hapus di kanan.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IosIconButton(IosIcons.Share, "Bagikan", onShare)
+            IosIconButton(IosIcons.Trash, "Hapus", { confirmDelete = true })
         }
     }
 }

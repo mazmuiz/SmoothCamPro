@@ -1,7 +1,13 @@
 package com.fgcam.app.ui.screen
 
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Tune
+import com.fgcam.app.ui.ios.IosIconButton
+import com.fgcam.app.ui.ios.IosSpinner
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import com.fgcam.app.ui.ios.IosIcons
 import com.fgcam.app.domain.model.lutActive
 import com.fgcam.app.ui.components.ToolPanel
 import androidx.compose.ui.layout.ContentScale
@@ -24,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 
 import androidx.compose.foundation.layout.width
 
-import androidx.compose.material3.LinearProgressIndicator
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,7 +45,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -53,8 +57,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,6 +95,7 @@ import com.fgcam.app.ui.components.GridOverlay
 import com.fgcam.app.ui.components.PeakingOverlay
 import com.fgcam.app.ui.components.ZebraOverlay
 import com.fgcam.app.ui.components.ZoomControl
+import com.fgcam.app.ui.components.pinchZoom
 import com.fgcam.app.ui.theme.FgCamAccent
 import com.fgcam.app.ui.theme.FgCamBackground
 import com.fgcam.app.ui.theme.FgCamTextPrimary
@@ -154,13 +157,9 @@ fun CameraScreen(
         }
         cameraViewModel.triggerShutter()
     }
-    // Preset zoom mengikuti lensa aktif; diperbarui berkala karena kamera baru terikat setelah layar tampil.
-    val zoomPresets by androidx.compose.runtime.produceState(listOf(1f, 2f, 5f)) {
-        while (true) {
-            value = cameraViewModel.supportedZoomPresets(listOf(0.5f, 1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f))
-            delay(700)
-        }
-    }
+    val cancelZoomAnimation: () -> Unit = { zoomJob?.cancel() }
+    // Disimpan hanya saat gesture selesai, supaya DataStore tidak ditulis tiap frame.
+    val saveZoom: () -> Unit = { settingsViewModel.setZoom(cameraViewModel.zoomInfo.value.ratio) }
     var countdown by remember { mutableStateOf(0) }
     var timerJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val onShutter: () -> Unit = {
@@ -286,13 +285,11 @@ fun CameraScreen(
                 .fillMaxSize()
                 .scale(modeAnimScale)
                 .swipeModes { selectMode(modeIndex + it) }
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, _, zoomChange, _ ->
-                        val nextZoom = (settings.zoomRatio * zoomChange).coerceIn(0.5f, 10.0f)
-                        settingsViewModel.setZoom(nextZoom)
-                        cameraViewModel.setZoom(nextZoom)
-                    }
-                }
+                .pinchZoom(
+                    onStart = cancelZoomAnimation,
+                    onZoom = { factor -> cameraViewModel.setZoom(cameraViewModel.zoomInfo.value.ratio * factor) },
+                    onEnd = saveZoom
+                )
                 .pointerInput(previewView) {
                     detectTapGestures(
                         onTap = { offset ->
@@ -459,11 +456,22 @@ fun CameraScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Outlined.Settings,
+                    imageVector = IosIcons.Gear,
                     contentDescription = "Pengaturan",
                     tint = FgCamTextPrimary
                 )
             }
+        }
+
+        if (!isRecording) {
+            IosIconButton(
+                IosIcons.Controls, "Panel alat",
+                onClick = {
+                    toolsOpen = !toolsOpen
+                    if (toolsOpen) proPanelOpen = false
+                },
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 70.dp, start = 16.dp)
+            )
         }
 
         if (settings.autoTrackEnabled) {
@@ -488,8 +496,8 @@ fun CameraScreen(
                 active = true,
                 onClick = { cameraViewModel.clearStatusMessage() },
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 230.dp)
+                    .align(Alignment.TopCenter)
+                    .padding(top = 124.dp)
             )
         }
 
@@ -545,19 +553,22 @@ fun CameraScreen(
                     onMoreSettings = { toolsOpen = false; settingsOpen = true },
                     onImportLut = { lutImporterLauncher.launch(arrayOf("*/*")) }
                 )
+                val zoomLimits by cameraViewModel.zoomInfo.collectAsState()
                 ToolPanel(
                     tools,
-                    slider = modeSlider(sliderKey, settings, settingsViewModel) { cameraViewModel.setZoom(it) },
+                    slider = modeSlider(sliderKey, settings, settingsViewModel,
+                        zoomLimits.min..zoomLimits.max.coerceAtLeast(zoomLimits.min + 0.01f)
+                    ) { zoomJob?.cancel(); cameraViewModel.setZoom(it) },
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
             if (countdown > 0) GlassButton(text = "$countdown  •  ketuk shutter untuk batal", active = true, onClick = {})
 
             if (!toolsOpen || isRecording) ZoomControl(
-                zoomRatio = settings.zoomRatio,
-                onSelectZoom = { z ->
+                zoomFlow = cameraViewModel.zoomInfo,
+                onPreset = { z ->
                     zoomJob?.cancel()
-                    val from = settings.zoomRatio
+                    val from = cameraViewModel.zoomInfo.value.ratio
                     val curve = settings.zoomCurve
                     // Durasi dihitung per 2x perbesaran.
                     val steps = kotlin.math.abs(kotlin.math.ln(z / from)) / kotlin.math.ln(2f)
@@ -568,21 +579,34 @@ fun CameraScreen(
                                 curve.x1, curve.y1, curve.x2, curve.y2))) {
                             cameraViewModel.setZoom(value)
                         }
-                        settingsViewModel.setZoom(z)
+                        cameraViewModel.setZoom(z)
+                        saveZoom()
                     }
                 },
-                modifier = Modifier
-                    .padding(horizontal = 4.dp),
-                supportedZooms = zoomPresets
+                onDragStart = cancelZoomAnimation,
+                onDrag = { cameraViewModel.setZoom(it) },
+                onDragEnd = saveZoom,
+                onOpened = {
+                    if (settings.hapticEnabled) {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    }
+                }
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidGlass(cornerRadius = 23.dp, activeGlow = false)
+                    .background(Color(0x99000000))
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
+                ModeSelector(
+                    labels = modes.map { it.first },
+                    enabled = !isRecording && countdown == 0,
+                    selectedIndex = modeIndex,
+                    onSelect = selectMode,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -592,7 +616,7 @@ fun CameraScreen(
                     modifier = Modifier
                         .size(52.dp)
                         .align(Alignment.CenterStart)
-                        .glassPressable(cornerRadius = 18.dp) { galleryOpen = true },
+                        .clip(RoundedCornerShape(8.dp)).background(Color(0xFF2C2C2E)).clickable { galleryOpen = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -609,6 +633,7 @@ fun CameraScreen(
                     onPressStart = { shutterPressed = true },
                     onPressEnd = { shutterPressed = false },
                     onClick = onShutter,
+                    isVideo = settings.mode == CameraMode.VIDEO || settings.mode == CameraMode.CINEMATIC,
                     modifier = Modifier.align(Alignment.Center)
                 )
 
@@ -618,24 +643,10 @@ fun CameraScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (!isRecording) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .glassPressable(cornerRadius = 21.dp) {
-                                    toolsOpen = !toolsOpen
-                                    if (toolsOpen) proPanelOpen = false
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(androidx.compose.material.icons.Icons.Outlined.Tune, "Panel alat",
-                                tint = FgCamTextPrimary, modifier = Modifier.size(22.dp))
-                        }
-                    }
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .glassPressable(cornerRadius = 22.dp) {
+                            .clip(CircleShape).background(Color(0x99202022)).clickable {
                                 cameraViewModel.switchCamera()
                                 cameraViewModel.bindCamera(lifecycleOwner, previewView, settings, activeLut)
                             },
@@ -650,36 +661,17 @@ fun CameraScreen(
                     }
                 }
             }
-                ModeSelector(
-                    labels = modes.map { it.first },
-                    enabled = !isRecording && countdown == 0,
-                    selectedIndex = modeIndex,
-                    onSelect = selectMode,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
 
             }
         }
 
         AnimatedVisibility(
             visible = settingsOpen,
-            enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.985f),
-            exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.985f),
+            enter = slideInVertically(tween(320)) { it },
+            exit = slideOutVertically(tween(260)) { it },
             modifier = Modifier.fillMaxSize()
         ) {
-            // Full-screen modal scrim owns the layer above all camera controls.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .navigationBarsPadding()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0x99000000))
-                        .clickable { settingsOpen = false }
-                )
+            Box(Modifier.fillMaxSize()) {
                 SettingsPanel(
                     settings = settings,
                 luts = luts,
@@ -745,7 +737,7 @@ fun CameraScreen(
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 230.dp)
                 .liquidGlass(cornerRadius = 50.dp).padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = FgCamAccent, strokeWidth = 2.dp)
+                IosSpinner(Modifier.size(18.dp))
                 Text("Memproses & menyimpan…", color = FgCamTextPrimary, style = FgCamTypography.labelMedium)
             }
         }

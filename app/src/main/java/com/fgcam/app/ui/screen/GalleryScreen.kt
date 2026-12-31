@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.screen
 
+import com.fgcam.app.ui.ios.*
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -7,9 +8,6 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.foundation.Image
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,9 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
-import com.fgcam.app.ui.components.GlassButton
 import com.fgcam.app.ui.components.liquidGlass
-import com.fgcam.app.ui.components.glassPressable
 import com.fgcam.app.ui.theme.FgCamAccent
 import com.fgcam.app.ui.theme.FgCamBackground
 import com.fgcam.app.ui.theme.FgCamTextPrimary
@@ -125,46 +121,18 @@ fun GalleryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(FgCamBackground)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(FgCamBackground),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .liquidGlass(cornerRadius = 20.dp)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(text = "Galeri", style = FgCamTypography.titleSmall, color = FgCamTextPrimary)
-                Text(
-                    text = "${allItems.size} media GFCAM",
-                    style = FgCamTypography.labelSmall,
-                    color = FgCamTextSecondary
-                )
-            }
-            IconButton(onClick = onClose, modifier = Modifier.liquidGlass(cornerRadius = 50.dp)) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Navigasi kembali",
-                    tint = FgCamTextPrimary
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().liquidGlass(cornerRadius = 20.dp).padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            MediaFilter.entries.forEach { f ->
-                GlassButton(
-                    text = f.label,
-                    active = filter == f,
-                    onClick = { filter = f }
-                )
-            }
-        }
+        IosNavBar(title = "", backLabel = "Kamera", onBack = onClose)
+        IosLargeTitle("Foto")
+        Text(
+            text = "${allItems.size} item",
+            style = FgCamTypography.labelMedium,
+            color = FgCamTextSecondary,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        IosSegmented(MediaFilter.entries.toList(), filter, { it.label }, { filter = it }, Modifier.padding(horizontal = 16.dp))
 
         message?.let {
             Text(text = it, style = FgCamTypography.labelSmall, color = FgCamAccent)
@@ -172,12 +140,12 @@ fun GalleryScreen(
 
         if (shownItems.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Belum ada media di filter ini",
+                    text = "Tidak Ada Foto atau Video",
                     style = FgCamTypography.bodyMedium,
                     color = FgCamTextSecondary
                 )
@@ -185,17 +153,17 @@ fun GalleryScreen(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(0.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(items = shownItems, key = { it.uri }) { item ->
                     Box(
                         modifier = Modifier
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .glassPressable(cornerRadius = 14.dp) {
+                            .background(IosColor.Group)
+                            .clickable {
                                 if (item.displayName.endsWith(".gif", ignoreCase = true)) {
                                     openLiveClip(context, item)
                                 } else {

@@ -1,5 +1,8 @@
 package com.fgcam.app.ui.theme
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
+import com.fgcam.app.ui.ios.IosPressIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -34,6 +37,9 @@ fun FgCamTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = FgCamDarkColors,
         typography = FgCamTypography,
-        content = content
+        content = {
+            // Ripple Material diganti umpan balik redup ala iOS di seluruh aplikasi.
+            CompositionLocalProvider(LocalIndication provides IosPressIndication, content = content)
+        }
     )
 }

@@ -103,12 +103,11 @@ class CameraViewModel @Inject constructor(
         cameraController.switchCamera()
     }
 
+    val zoomInfo get() = cameraController.zoomInfo
+
     fun setZoom(zoomRatio: Float) {
         cameraController.setZoom(zoomRatio)
     }
-
-    fun supportedZoomPresets(candidates: List<Float>): List<Float> =
-        cameraController.supportedZoomPresets(candidates)
 
     fun tapFocus(
         factory: MeteringPointFactory,

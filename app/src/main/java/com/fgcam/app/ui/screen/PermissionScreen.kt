@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.screen
 
+import com.fgcam.app.ui.ios.IosButton
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -26,8 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.fgcam.app.ui.components.GlassButton
-import com.fgcam.app.ui.components.liquidGlass
 import com.fgcam.app.ui.theme.*
 
 /**
@@ -83,7 +82,7 @@ fun PermissionScreen(onFinish: () -> Unit) {
             )
 
             // Daftar berkelompok (inset grouped list)
-            Column(Modifier.fillMaxWidth().liquidGlass(cornerRadius = 14.dp)) {
+            Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(Color(0xFF1C1C1E))) {
                 steps.forEachIndexed { index, (name, list) ->
                     val done = granted(list)
                     Row(
@@ -92,7 +91,7 @@ fun PermissionScreen(onFinish: () -> Unit) {
                     ) {
                         Box(
                             Modifier.size(28.dp).clip(CircleShape)
-                                .background(if (done) FgCamSuccess else Color(0x33FFFFFF)),
+                                .background(if (done) Color(0xFF8E8E93) else Color(0x33FFFFFF)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(if (done) "✓" else "${index + 1}", style = FgCamTypography.labelSmall, color = com.fgcam.app.ui.theme.FgCamTextPrimary)
@@ -129,20 +128,15 @@ fun PermissionScreen(onFinish: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (missingAll.isNotEmpty()) {
-                GlassButton(
-                    text = "Izinkan semua",
-                    active = true,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    onClick = { launcher.launch(missingAll) }
-                )
+                IosButton("Izinkan Semua", { launcher.launch(missingAll) }, Modifier.fillMaxWidth())
             }
             if (pending != null) {
                 val (name, list) = pending
                 val settings = name in blocked
-                GlassButton(
-                    text = if (settings) "Buka Pengaturan" else "Izinkan ${name.lowercase()}",
-                    active = true,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                IosButton(
+                    label = if (settings) "Buka Pengaturan" else "Izinkan ${name.lowercase()}",
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         if (settings) {
                             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
@@ -152,12 +146,7 @@ fun PermissionScreen(onFinish: () -> Unit) {
                     }
                 )
             }
-            GlassButton(
-                text = "Lanjutkan",
-                active = all,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                onClick = { if (all) onFinish() }
-            )
+            IosButton("Lanjutkan", { onFinish() }, Modifier.fillMaxWidth(), primary = all, enabled = all)
         }
     }
 }

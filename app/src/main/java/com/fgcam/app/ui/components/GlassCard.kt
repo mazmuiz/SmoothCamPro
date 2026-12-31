@@ -38,42 +38,11 @@ fun Modifier.liquidGlass(
     val shape = RoundedCornerShape(cornerRadius)
     // Clear smoke-glass: dark translucent layers let the live camera preview remain visible.
     // Keep alpha deliberately low; no backdrop blur is used so older devices retain FPS.
-    val surface = if (activeGlow) {
-        listOf(Color(0x705E6875), Color(0x55414B58), Color(0x684B5663))
-    } else {
-        listOf(Color(0x60434B56), Color(0x49343D48), Color(0x58434D59))
-    }
-    // Fine optical rim and subtle inner reflection, not a solid white border.
-    val rim = Brush.linearGradient(listOf(Color(0xBFFFFFFF), Color(0x55FFFFFF), Color(0x88FFFFFF)))
+    val surface = if (activeGlow) Color(0xD948484A) else Color(0xCC1C1C1E)
     return this
-        .shadow(if (activeGlow) 14.dp else 8.dp, shape, clip = false)
         .clip(shape)
-        .background(Brush.verticalGradient(surface))
-        .drawBehind {
-            val radius = cornerRadius.toPx()
-            // Moving-light illusion: broad soft reflection plus a crisp upper specular line.
-            drawRoundRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = if (activeGlow) .22f else .13f), Color.Transparent, Color.White.copy(alpha = .025f)),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height * .72f)
-                ),
-                cornerRadius = CornerRadius(radius, radius)
-            )
-            drawLine(
-                color = Color.White.copy(alpha = .42f),
-                start = Offset(radius * .8f, 1.dp.toPx()),
-                end = Offset(size.width - radius * .8f, 1.dp.toPx()),
-                strokeWidth = 1.dp.toPx()
-            )
-            drawLine(
-                color = Color.White.copy(alpha = .10f),
-                start = Offset(radius, size.height - 1.dp.toPx()),
-                end = Offset(size.width - radius, size.height - 1.dp.toPx()),
-                strokeWidth = 1.dp.toPx()
-            )
-        }
-        .border(1.dp, rim, shape)
+        .background(surface)
+        .border(0.5.dp, Color(0x2EFFFFFF), shape)
 }
 
 @Composable
@@ -89,11 +58,11 @@ fun Modifier.glassPressable(
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.94f
-            active && growOnActive -> 1.025f
+            active && growOnActive -> 1f
             else -> 1f
         },
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
         label = "liquidGlassPressScale"

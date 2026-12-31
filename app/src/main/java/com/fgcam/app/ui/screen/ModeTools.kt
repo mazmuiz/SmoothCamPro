@@ -1,8 +1,6 @@
 package com.fgcam.app.ui.screen
 
-import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import com.fgcam.app.ui.ios.IosIcons
 import com.fgcam.app.domain.model.CameraMode
 import com.fgcam.app.domain.model.CameraSettings
 import com.fgcam.app.domain.model.FlashMode
@@ -28,35 +26,35 @@ fun modeTools(
     val flash = Tool(
         "FLASH",
         when (settings.flashMode) {
-            FlashMode.ON -> Icons.Outlined.FlashOn
-            FlashMode.AUTO -> Icons.Outlined.FlashAuto
-            FlashMode.OFF -> Icons.Outlined.FlashOff
+            FlashMode.ON -> IosIcons.Flash
+            FlashMode.AUTO -> IosIcons.FlashAuto
+            FlashMode.OFF -> IosIcons.FlashOff
         },
         active = settings.flashMode != FlashMode.OFF
     ) { vm.cycleFlash() }
     val timer = Tool(
-        "TIMER", Icons.Outlined.Timer,
+        "TIMER", IosIcons.Timer,
         if (settings.timerSeconds.seconds > 0) settings.timerSeconds.label else "",
         active = settings.timerSeconds.seconds > 0
     ) { vm.cycleTimer() }
-    fun slide(key: String, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.Tune) =
+    fun slide(key: String, icon: androidx.compose.ui.graphics.vector.ImageVector = IosIcons.Controls) =
         Tool(key, icon, active = selected == key) { onSlider(key) }
     fun toggle(label: String, on: Boolean, set: (Boolean) -> Unit) =
         Tool(label, null, active = on, isSwitch = true) { set(!on) }
-    val exposure = slide("EXPOSURE", Icons.Outlined.Exposure)
-    val aspect = Tool("ASPECT", Icons.Outlined.CropFree, settings.aspectRatio.label) { vm.cycleAspectRatio() }
+    val exposure = slide("EXPOSURE", IosIcons.Exposure)
+    val aspect = Tool("ASPECT", IosIcons.Crop, settings.aspectRatio.label) { vm.cycleAspectRatio() }
     val grid = Tool("GRID", null, settings.gridStyle.label) { vm.cycleGrid() }
 
-    val torch = Tool("SENTER", if (torchOn) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
+    val torch = Tool("SENTER", if (torchOn) IosIcons.Flash else IosIcons.FlashOff,
         active = torchOn, onClick = onTorch)
     val resolution = Tool("RESOLUSI", null, settings.videoResolution.label) { vm.cycleVideoResolution() }
     val stabilizer = StabilizationMode.detect(settings).let { current ->
-        Tool("STABIL", Icons.Outlined.Vibration, active = current != StabilizationMode.OFF) {
+        Tool("STABIL", IosIcons.Stabilize, active = current != StabilizationMode.OFF) {
             val all = StabilizationMode.entries
             vm.setStabilization(all[(current.ordinal + 1) % all.size])
         }
     }
-    val mic = Tool("MIC", if (settings.audioRecordingEnabled) Icons.Outlined.Mic else Icons.Outlined.MicOff,
+    val mic = Tool("MIC", if (settings.audioRecordingEnabled) IosIcons.Mic else IosIcons.MicOff,
         active = settings.audioRecordingEnabled) { vm.setAudioRecording(!settings.audioRecordingEnabled) }
 
     // Berlaku untuk semua mode.
@@ -74,7 +72,7 @@ fun modeTools(
 
     // Pengolahan hasil foto, dipakai semua mode foto.
     val photo = buildList {
-        add(Tool("UKURAN FOTO", Icons.Outlined.PhotoSizeSelectLarge,
+        add(Tool("UKURAN FOTO", IosIcons.Photo,
             active = settings.photoSize.isNotBlank()) { vm.cyclePhotoSize() })
         add(toggle("SCAN OBJEK", settings.autoTrackEnabled) { vm.setAutoTrack(it) })
         add(toggle("BOKEH", settings.aiBokehEnabled) { vm.setAiBokeh(it) })
@@ -134,13 +132,13 @@ fun modeTools(
             Tool("GAYA BLUR", null, settings.blurStyle.label) { vm.cycleBlurStyle() }, slide("KUAT BOKEH"), slide("TEPI"))
     }
     if (settings.lutActive) extra += listOf(slide("KUAT LUT"), slide("TAJAM LUT"))
-    extra += Tool("IMPORT LUT", Icons.Outlined.FileOpen) { onImportLut() }
+    extra += Tool("IMPORT LUT", IosIcons.Folder) { onImportLut() }
     return (all + common + extra).distinctBy { it.label }
 }
 
 /** Slider untuk tombol yang dipilih; null jika tidak ada. */
-fun modeSlider(key: String?, s: CameraSettings, vm: SettingsViewModel, onZoom: (Float) -> Unit): ToolSlider? = when (key) {
-    "ZOOM" -> ToolSlider(key, s.zoomRatio, 0.5f..10f) { onZoom(it); vm.setZoom(it) }
+fun modeSlider(key: String?, s: CameraSettings, vm: SettingsViewModel, zoomRange: ClosedFloatingPointRange<Float>, onZoom: (Float) -> Unit): ToolSlider? = when (key) {
+    "ZOOM" -> ToolSlider(key, s.zoomRatio.coerceIn(zoomRange.start, zoomRange.endInclusive), zoomRange) { onZoom(it); vm.setZoom(it) }
     "PENCAHAYAAN" -> ToolSlider(key, s.brightness, -0.5f..0.5f) { vm.setBrightness(it) }
     "EXPOSURE" -> ToolSlider(key, s.exposureEv, -2f..2f) { vm.setExposureEv(it) }
     "KUAT WALKING" -> ToolSlider(key, s.walkingStabilizationIntensity) { vm.setWalkingStabilizationIntensity(it) }

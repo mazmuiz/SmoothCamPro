@@ -43,7 +43,8 @@ fun ShutterButton(
     onPressStart: () -> Unit,
     onPressEnd: () -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isVideo: Boolean = false
 ) {
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.94f else 1.0f,
@@ -60,16 +61,10 @@ fun ShutterButton(
     Box(
         modifier = modifier
             .size(76.dp)
-            .shadow(16.dp, CircleShape, clip = false)
             .scale(scale)
             .semantics { contentDescription = cd }
             .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Color(0xAAE9ECEE), Color(0x44282B2E), Color(0x77202224))), CircleShape)
-            .border(
-                4.dp,
-                Brush.sweepGradient(listOf(Color(0xFFE7E2D8), Color(0xFF77756F), Color(0xFFD2CEC4), Color(0xFFAAA69C), Color(0xFFE7E2D8))),
-                CircleShape
-            )
+            .border(4.dp, Color.White, CircleShape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -82,23 +77,12 @@ fun ShutterButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        if (isRecording) {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(FgCamDanger)
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(listOf(Color.White, Color(0xFFE4E1D9), Color(0x88918E86)))
-                    )
-                    .border(1.dp, Color(0xCCFFFFFF), CircleShape)
-            )
-        }
+        // Ala Kamera iPhone: putih untuk foto, merah untuk video, kotak saat merekam.
+        Box(
+            modifier = Modifier
+                .size(if (isRecording) 30.dp else 62.dp)
+                .clip(if (isRecording) RoundedCornerShape(7.dp) else CircleShape)
+                .background(if (isRecording || isVideo) Color(0xFFFF453A) else Color.White)
+        )
     }
 }

@@ -62,7 +62,7 @@ fun BrandedLoader(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(140.dp)
                 .scale(pulse)
-                .background(Color.White.copy(alpha = glow), CircleShape),
+                .background(Color.White.copy(alpha = glow * 0.25f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -74,6 +74,8 @@ fun BrandedLoader(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(18.dp))
         Text(text = "GFCAM", style = FgCamTypography.titleSmall, color = FgCamTextPrimary)
         Spacer(modifier = Modifier.height(6.dp))
+        com.fgcam.app.ui.ios.IosSpinner()
+        Spacer(modifier = Modifier.height(10.dp))
         Text(text = "Menyiapkan kamera...", style = FgCamTypography.labelSmall, color = FgCamTextSecondary)
     }
 }

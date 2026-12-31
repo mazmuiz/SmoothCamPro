@@ -1,5 +1,9 @@
 package com.fgcam.app.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -28,21 +32,19 @@ fun GlassButton(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 50.dp
 ) {
-    val textColor by animateColorAsState(
-        targetValue = if (active) FgCamTextPrimary else FgCamTextSecondary,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "liquidGlassButtonText"
-    )
+    val fill by animateColorAsState(if (active) Color.White else Color(0x99202022), label = "capsuleFill")
     Box(
         modifier = modifier
-            .glassPressable(cornerRadius = cornerRadius, active = active, onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 9.dp),
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(fill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = text.uppercase(),
-            style = FgCamTypography.labelSmall,
-            color = textColor,
+            text = text,
+            style = FgCamTypography.labelMedium,
+            color = if (active) Color.Black else Color.White,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )

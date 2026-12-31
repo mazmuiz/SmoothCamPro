@@ -9,8 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
+import com.fgcam.app.ui.ios.IosIcons
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -81,7 +80,7 @@ fun FocusRing(
             }
             if (focusState.isLocked) {
                 Icon(
-                    imageVector = Icons.Rounded.Lock,
+                    imageVector = IosIcons.Lock,
                     contentDescription = null,
                     tint = FgCamAccent,
                     modifier = Modifier.size(18.dp)
