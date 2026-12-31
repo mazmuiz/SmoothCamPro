@@ -463,17 +463,6 @@ fun CameraScreen(
             }
         }
 
-        if (!isRecording) {
-            IosIconButton(
-                IosIcons.Controls, "Panel alat",
-                onClick = {
-                    toolsOpen = !toolsOpen
-                    if (toolsOpen) proPanelOpen = false
-                },
-                modifier = Modifier.align(Alignment.TopStart).padding(top = 70.dp, start = 16.dp)
-            )
-        }
-
         if (settings.autoTrackEnabled) {
             Row(
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 62.dp)
@@ -596,8 +585,9 @@ fun CameraScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0x99000000))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(horizontal = 8.dp)
+                    .liquidGlass(cornerRadius = 28.dp)
+                    .padding(horizontal = 6.dp, vertical = 7.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 ModeSelector(
@@ -612,19 +602,35 @@ fun CameraScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 28.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .align(Alignment.CenterStart)
-                        .clip(RoundedCornerShape(8.dp)).background(Color(0xFF2C2C2E)).clickable { galleryOpen = true },
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_gallery),
-                        contentDescription = stringResource(id = R.string.cd_gallery),
-                        tint = FgCamTextPrimary,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .glassPressable(cornerRadius = 16.dp) { galleryOpen = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_gallery),
+                            contentDescription = stringResource(id = R.string.cd_gallery),
+                            tint = FgCamTextPrimary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+
+                    if (!isRecording) {
+                        IosIconButton(
+                            IosIcons.Controls, "Panel alat",
+                            onClick = {
+                                toolsOpen = !toolsOpen
+                                if (toolsOpen) proPanelOpen = false
+                            },
+                            modifier = Modifier.size(48.dp)
+                        )
+                    }
                 }
 
                 ShutterButton(
@@ -646,7 +652,7 @@ fun CameraScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(CircleShape).background(Color(0x99202022)).clickable {
+                            .glassPressable(cornerRadius = 24.dp) {
                                 cameraViewModel.switchCamera()
                                 cameraViewModel.bindCamera(lifecycleOwner, previewView, settings, activeLut)
                             },

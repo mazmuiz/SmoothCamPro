@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 
 /** Trims MP4 samples to a time window (microseconds), retaining the preceding video sync frame. */
 object Mp4Trimmer {
-    fun trim(source: File, destination: File, startUs: Long, endUs: Long): Boolean {
+    fun trim(source: File, destination: File, startUs: Long, endUs: Long, onStart: (Long) -> Unit = {}): Boolean {
         require(startUs >= 0 && endUs > startUs) { "Rentang trim tidak valid" }
         val extractor = MediaExtractor()
         var muxer: MediaMuxer? = null
@@ -34,6 +34,15 @@ object Mp4Trimmer {
             if (videoTrack >= 0) extractor.selectTrack(videoTrack)
             trackMap.keys.filter { it != videoTrack }.forEach(extractor::selectTrack)
             extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            android.media.MediaMetadataRetriever().let { meta ->
+                try {
+                    meta.setDataSource(source.absolutePath)
+                    meta.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                        ?.toIntOrNull()?.let(out::setOrientationHint)
+                } finally {
+                    meta.release()
+                }
+            }
             out.start()
             val info = android.media.MediaCodec.BufferInfo()
             val buffer = ByteBuffer.allocate(16 * 1024 * 1024)
@@ -43,7 +52,10 @@ object Mp4Trimmer {
                 if (track < 0) break
                 val time = extractor.sampleTime
                 if (time < 0 || time > endUs) break
-                if (firstSampleTimeUs < 0) firstSampleTimeUs = time
+                if (firstSampleTimeUs < 0) {
+                    firstSampleTimeUs = time
+                    onStart(time)
+                }
                 val outputTrack = trackMap[track]
                 if (outputTrack != null) {
                     buffer.clear()

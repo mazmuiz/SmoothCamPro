@@ -1,34 +1,36 @@
 package com.fgcam.app.camera
 
-import java.io.File
-import java.nio.charset.StandardCharsets
-
-/** Writes a Google-style JPEG Motion Photo: JPEG/XMP followed by an MP4 payload. */
+/** Menggabungkan JPEG + XMP + MP4 menjadi Motion Photo. */
 object MotionPhotoWriter {
     private const val XMP_HEADER = "http://ns.adobe.com/xap/1.0/\u0000"
-    private val XMP_TEMPLATE = """
-        <x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:GCamera="http://ns.google.com/photos/1.0/camera/">
-          <rdf:RDF><rdf:Description GCamera:MotionPhoto="1" GCamera:MotionPhotoVersion="1" GCamera:MicroVideo="1" GCamera:MicroVideoVersion="1" GCamera:MicroVideoOffset="%s"/></rdf:RDF>
-        </x:xmpmeta>
-    """.trimIndent()
 
-    fun write(jpeg: ByteArray, mp4: ByteArray, destination: File): File {
-        require(jpeg.size > 4 && jpeg[0] == 0xFF.toByte() && jpeg[1] == 0xD8.toByte()) { "Input bukan JPEG valid" }
-        require(mp4.size >= 8 && String(mp4, 4, 4, StandardCharsets.US_ASCII) == "ftyp") { "Payload bukan MP4 valid" }
-        val xmpBytes = (XMP_HEADER + XMP_TEMPLATE.format(mp4.size)).toByteArray(StandardCharsets.UTF_8)
-        require(xmpBytes.size + 2 <= 0xFFFF) { "Metadata XMP terlalu besar" }
-        val segment = ByteArray(4 + xmpBytes.size)
-        segment[0] = 0xFF.toByte(); segment[1] = 0xE1.toByte()
-        val length = xmpBytes.size + 2
-        segment[2] = (length ushr 8).toByte(); segment[3] = length.toByte()
-        xmpBytes.copyInto(segment, 4)
-        destination.parentFile?.mkdirs()
-        destination.outputStream().buffered().use { out ->
-            out.write(jpeg, 0, 2)
-            out.write(segment)
-            out.write(jpeg, 2, jpeg.size - 2)
-            out.write(mp4)
+    fun build(jpeg: ByteArray, mp4: ByteArray, presentationUs: Long): ByteArray {
+        require(jpeg.size > 4 && jpeg[0] == 0xFF.toByte() && jpeg[1] == 0xD8.toByte()) { "Bukan JPEG" }
+        val xmp = """<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description rdf:about="" xmlns:GCamera="http://ns.google.com/photos/1.0/camera/" xmlns:Container="http://ns.google.com/photos/1.0/container/" xmlns:Item="http://ns.google.com/photos/1.0/container/item/" GCamera:MotionPhoto="1" GCamera:MotionPhotoVersion="1" GCamera:MotionPhotoPresentationTimestampUs="$presentationUs" GCamera:MicroVideo="1" GCamera:MicroVideoVersion="1" GCamera:MicroVideoOffset="${mp4.size}">
+<Container:Directory><rdf:Seq>
+<rdf:li rdf:parseType="Resource"><Container:Item Item:Semantic="Primary" Item:Mime="image/jpeg" Item:Padding="0"/></rdf:li>
+<rdf:li rdf:parseType="Resource"><Container:Item Item:Semantic="MotionPhoto" Item:Mime="video/mp4" Item:Length="${mp4.size}" Item:Padding="0"/></rdf:li>
+</rdf:Seq></Container:Directory></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>"""
+        val payload = (XMP_HEADER + xmp).toByteArray(Charsets.UTF_8)
+        val length = payload.size + 2
+        val segment = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte()) + payload
+        val at = insertionPoint(jpeg)
+        return jpeg.copyOfRange(0, at) + segment + jpeg.copyOfRange(at, jpeg.size) + mp4
+    }
+
+    /** Posisi sesudah SOI, APP0, dan EXIF agar orientasi foto tetap terbaca. */
+    private fun insertionPoint(jpeg: ByteArray): Int {
+        var at = 2
+        while (at + 10 < jpeg.size && jpeg[at] == 0xFF.toByte()) {
+            val marker = jpeg[at + 1].toInt() and 0xFF
+            val exif = marker == 0xE1 && String(jpeg, at + 4, 4, Charsets.US_ASCII) == "Exif"
+            if (marker != 0xE0 && !exif) break
+            val next = at + 2 + ((jpeg[at + 2].toInt() and 0xFF) shl 8 or (jpeg[at + 3].toInt() and 0xFF))
+            if (next > jpeg.size) break
+            at = next
         }
-        return destination
+        return at
     }
 }

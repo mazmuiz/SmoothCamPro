@@ -153,6 +153,7 @@ class CameraController(
             settings.hdrUltraEnabled,
             // Bokeh changes the CameraX extension selector, so it must force a rebind.
             settings.aiBokehEnabled,
+            settings.liveEnabled,
             settings.peakingEnabled,
             settings.videoFps,
             settings.videoResolution.name,
@@ -212,6 +213,8 @@ class CameraController(
             val provider = cameraProvider ?: cameraXSetup.getCameraProvider().also {
                 cameraProvider = it
             }
+            livePhoto.stop()
+            liveVideoCase = null
             provider.unbindAll()
             activeVideoEffect?.let { oldEffect -> runCatching { oldEffect.close() } }
             activeVideoEffect = null
@@ -264,19 +267,15 @@ class CameraController(
                     useCases.add(track)
                 }
                 if (settings.liveEnabled) {
-                    val live = ImageAnalysis.Builder()
-                        .setTargetResolution(android.util.Size(640, 480))
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build()
-                        .also {
-                            // Satu analisis untuk dua tugas: frame LIVE dan fokus objek.
-                            it.setAnalyzer(analysisExecutor, ImageAnalysis.Analyzer { proxy ->
-                                liveGrabber.grab(proxy)
-                                // Keduanya menutup proxy.
-                                if (settings.autoTrackEnabled) subjectTracker.analyze(proxy) else proxy.close()
-                            })
-                        }
-                    liveAnalysisCase = live
+                    val live = cameraXSetup.buildVideoCapture(
+                        settings.copy(
+                            videoResolution = com.fgcam.app.domain.model.VideoResolution.HD_720,
+                            videoFps = 30
+                        ),
+                        currentLensFacing,
+                        deviceTier
+                    )
+                    liveVideoCase = live
                     useCases.add(live)
                 }
             }
@@ -313,6 +312,15 @@ class CameraController(
                 // Kombinasi use case terlalu banyak untuk hardware ini: lepas analisis dulu
                 Timber.w(e, "Analisis dilepas agar kamera bisa terpasang")
                 analysisUseCase?.let { useCases.remove(it) }
+                // HP tidak sanggup preview + foto + video: pakai cara lama (frame preview).
+                liveVideoCase?.let { video ->
+                    useCases.remove(video)
+                    liveVideoCase = null
+                    buildLiveAnalysis(settings).also {
+                        liveAnalysisCase = it
+                        useCases.add(it)
+                    }
+                }
                 try {
                     bindUseCases(provider, lifecycleOwner, selector, useCases)
                 } catch (e2: IllegalArgumentException) {
@@ -346,6 +354,7 @@ class CameraController(
                 }
             }
             camera = boundCamera
+            liveVideoCase?.let { video -> livePhoto.start(video) { currentSettings.audioRecordingEnabled } }
             reapplyZoomWhenOpen(lifecycleOwner, boundCamera)
             // Senter hanya untuk mode video; rebind mematikannya, jadi pasang lagi.
             if (!videoMode || !boundCamera.cameraInfo.hasFlashUnit()) _torchOn.value = false
@@ -460,6 +469,7 @@ class CameraController(
                 ?: return Result.failure(IllegalStateException("Preview kamera belum siap"))
             return runCatching {
                 _cameraReady.value = false
+                livePhoto.stop()
                 cameraProvider?.unbindAll()
                 camera = null
                 lastBindKey = null
@@ -474,6 +484,9 @@ class CameraController(
             }
         }
         val cap = imageCapture ?: return Result.failure(IllegalStateException("ImageCapture belum siap"))
+        if (currentSettings.liveEnabled && liveVideoCase != null && !isVideoMode()) {
+            return captureLiveVideo(cap)
+        }
         if (currentSettings.liveEnabled && liveAnalysisCase != null && !isVideoMode()) {
             return captureLive(cap)
         }
@@ -510,6 +523,82 @@ class CameraController(
         cam.cameraControl.startFocusAndMetering(action)
     }
     private val liveGrabber = LiveFrameGrabber()
+    private val livePhoto by lazy { LivePhotoCaptureManager(context) }
+    private var liveVideoCase: VideoCapture<Recorder>? = null
+
+    private fun buildLiveAnalysis(settings: CameraSettings): ImageAnalysis = ImageAnalysis.Builder()
+        .setTargetResolution(android.util.Size(640, 480))
+        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .build()
+        .also {
+            it.setAnalyzer(analysisExecutor, ImageAnalysis.Analyzer { proxy ->
+                liveGrabber.grab(proxy)
+                if (settings.autoTrackEnabled) subjectTracker.analyze(proxy) else proxy.close()
+            })
+        }
+
+    /** Foto Live dengan video asli (bersuara) yang dipotong di sekitar waktu jepret. */
+    private suspend fun captureLiveVideo(cap: ImageCapture): Result<String> {
+        if (liveBusy) return Result.failure(IllegalStateException("Foto Live sebelumnya masih diproses"))
+        val shutterMs = livePhoto.beginCapture()
+            ?: return Result.failure(IllegalStateException("Live belum siap, coba sebentar lagi"))
+        liveBusy = true
+        var segment: java.io.File? = null
+        val clip = java.io.File(context.cacheDir, "live_clip_${System.nanoTime()}.mp4")
+        LiveNaming.base = "FGCAM_LIVE_" + java.text.SimpleDateFormat(
+            "yyyyMMdd_HHmmss_SSS", java.util.Locale.US
+        ).format(java.util.Date())
+        return try {
+            kotlinx.coroutines.coroutineScope<Result<String>> {
+                val saved = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    kotlinx.coroutines.withTimeout(45_000L) {
+                        photoCaptureManager.events.first { it == "TERSIMPAN" || it.startsWith("GAGAL SIMPAN") }
+                    }
+                }
+                val still = photoCaptureManager.captureSingle(cap, currentSettings, currentLut, currentTier)
+                if (still.isFailure) {
+                    saved.cancel()
+                    return@coroutineScope still
+                }
+                val halfMs = currentSettings.liveSeconds * 500L
+                kotlinx.coroutines.delay(halfMs)
+                segment = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    livePhoto.finishCapture()
+                }
+                val event = saved.await()
+                if (event.startsWith("GAGAL")) return@coroutineScope Result.failure<String>(IllegalStateException(event))
+                val uri = photoCaptureManager.lastSavedPhotoUri
+                    ?: error("URI foto tidak ditemukan")
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val source = segment ?: error("Foto tersimpan, tetapi video Live gagal")
+                    var clipStartUs = 0L
+                    val trimmed = Mp4Trimmer.trim(
+                        source, clip,
+                        (shutterMs - halfMs).coerceAtLeast(0L) * 1000,
+                        (shutterMs + halfMs) * 1000
+                    ) { clipStartUs = it }
+                    if (!trimmed) error("Foto tersimpan, tetapi video Live gagal dipotong")
+                    val target = android.net.Uri.parse(uri)
+                    val jpeg = context.contentResolver.openInputStream(target)?.use { it.readBytes() }
+                        ?: error("Foto tidak dapat dibaca")
+                    val merged = MotionPhotoWriter.build(
+                        jpeg, clip.readBytes(), (shutterMs * 1000 - clipStartUs).coerceAtLeast(0L)
+                    )
+                    context.contentResolver.openOutputStream(target, "wt")?.use { it.write(merged) }
+                        ?: error("Foto Live tidak dapat ditulis")
+                }
+                Result.success(uri)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            livePhoto.cancelCapture()
+            segment?.delete()
+            clip.delete()
+            LiveNaming.base = null
+            liveBusy = false
+        }
+    }
 
     /**
      * LIVE capture: preserve a rolling pre-shutter frame window, capture the processed
@@ -681,6 +770,7 @@ class CameraController(
     }
 
     fun release() {
+        livePhoto.stop()
         runCatching { cameraProvider?.unbindAll() }
         activeVideoEffect?.let { effect -> runCatching { effect.close() } }
         activeVideoEffect = null

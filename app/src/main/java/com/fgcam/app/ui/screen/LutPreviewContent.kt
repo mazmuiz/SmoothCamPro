@@ -76,7 +76,9 @@ fun LutPreviewContent(
     val videoRef = remember { mutableStateOf<VideoView?>(null) }
 
     val clipUri by produceState<String?>(initialValue = null, uri, isVideo) {
-        value = if (isVideo) null else withContext(Dispatchers.IO) { findLiveClip(context, uri) }
+        value = if (isVideo) null else withContext(Dispatchers.IO) {
+            findLiveClip(context, uri) ?: extractEmbeddedClip(context, uri)
+        }
     }
 
     val lutBitmap by produceState<Bitmap?>(initialValue = null, uri, lut, intensity, showLut) {
@@ -209,6 +211,20 @@ fun LutPreviewContent(
         }
     }
 }
+
+/** Ambil video yang tertanam di dalam Motion Photo ke cache agar bisa diputar. */
+private fun extractEmbeddedClip(context: Context, photoUri: String): String? = runCatching {
+    val photo = java.io.File.createTempFile("view_", ".jpg", context.cacheDir)
+    try {
+        context.contentResolver.openInputStream(Uri.parse(photoUri))?.use { input ->
+            photo.outputStream().use { input.copyTo(it) }
+        }
+        val clip = java.io.File(context.cacheDir, "view_live.mp4")
+        if (com.fgcam.app.camera.MotionPhotoReader.extractVideo(photo, clip)) Uri.fromFile(clip).toString() else null
+    } finally {
+        photo.delete()
+    }
+}.getOrNull()
 
 /** Decode versi kecil agar pratinjau ringan di HP RAM kecil. */
 private fun decodePreview(context: Context, uri: String): Bitmap? = runCatching {

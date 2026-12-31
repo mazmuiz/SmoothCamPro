@@ -1,5 +1,6 @@
 package com.fgcam.app.ui.ios
 
+import com.fgcam.app.ui.components.liquidGlass
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -255,7 +256,7 @@ fun IosButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 @Composable
 fun IosIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(40.dp).clip(CircleShape).background(Color(0x99202022)).clickable(onClick = onClick),
+        modifier.size(40.dp).liquidGlass(cornerRadius = 20.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, description, tint = IosColor.Label, modifier = Modifier.size(22.dp)) }
 }

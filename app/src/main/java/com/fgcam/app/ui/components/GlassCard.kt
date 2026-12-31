@@ -38,11 +38,16 @@ fun Modifier.liquidGlass(
     val shape = RoundedCornerShape(cornerRadius)
     // Clear smoke-glass: dark translucent layers let the live camera preview remain visible.
     // Keep alpha deliberately low; no backdrop blur is used so older devices retain FPS.
-    val surface = if (activeGlow) Color(0xD948484A) else Color(0xCC1C1C1E)
+    val tint = if (activeGlow) Color(0x66FFFFFF) else Color(0x66141418)
+    val shine = Brush.verticalGradient(
+        0f to Color(0x40FFFFFF), 0.45f to Color(0x0AFFFFFF), 1f to Color(0x1FFFFFFF)
+    )
+    val rim = Brush.linearGradient(listOf(Color(0xA6FFFFFF), Color(0x1AFFFFFF), Color(0x59FFFFFF)))
     return this
         .clip(shape)
-        .background(surface)
-        .border(0.5.dp, Color(0x2EFFFFFF), shape)
+        .background(tint)
+        .background(shine)
+        .border(1.dp, rim, shape)
 }
 
 @Composable

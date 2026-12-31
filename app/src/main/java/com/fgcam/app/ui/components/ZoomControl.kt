@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
 
 private val Silver = Color(0xFFD9DCDE)
 private val SilverDim = Color(0xFF9A9DA0)
-private val Graphite = Brush.verticalGradient(listOf(Color(0xB8333333), Color(0xC8181818)))
+private val Graphite = Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x66141418), Color(0x73141418)))
 private val Rim = Brush.verticalGradient(listOf(Color(0x99E6E8EA), Color(0x40C0C3C6)))
 
 /** Jarak geser (dp) untuk menempuh seluruh rentang zoom. */
