@@ -77,7 +77,7 @@ fun OnboardingScreen(onStart: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                "Kamera iOS",
+                "NexaCam",
                 color = Color.White,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold

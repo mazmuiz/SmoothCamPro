@@ -1210,5 +1210,17 @@ fun LutImportRow() {
                 }
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        var strength by remember { mutableStateOf(AiLut.strength(c)) }
+        Text("Kekuatan LUT ${(strength * 100).toInt()}%", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+        androidx.compose.material3.Slider(
+            value = strength,
+            onValueChange = {
+                strength = it
+                AiLut.prefs(c).edit().putFloat("lut_strength", it).apply()
+            },
+            valueRange = 0f..1f
+        )
     }
 }

@@ -304,6 +304,13 @@ private fun CameraScreenContent() {
         val photoConfig = if (state.mode == CamMode.PHOTO) state.photoConfig() else null
         if (state.isSavingPhoto) return
         state.isSavingPhoto = true
+        if (state.liveOn && state.mode == CamMode.PHOTO) {
+            controller.takeLivePhoto(
+                onSaved = { state.isSavingPhoto = false; refreshThumb() },
+                onError = { msg -> state.isSavingPhoto = false; state.toast = msg }
+            )
+            return
+        }
         controller.takePhoto(
             squareCrop = state.aspect == PhotoAspect.SQUARE,
             gradeMatrix = gradeMatrix,
@@ -902,6 +909,18 @@ private fun CameraScreenContent() {
         state.facingFront, state.desiredSessionId, extMode,
         state.aspect, state.videoRes?.qualityName, state.eisActive, state.eisFailed
     ).joinToString("|")
+    // Foto Live: rekaman bergulir hanya aktif di mode PHOTO saat tombol LIVE menyala.
+    LaunchedEffect(state.liveOn, state.mode, state.sessionBound) {
+        if (state.liveOn && state.mode == CamMode.PHOTO && state.sessionBound) {
+            if (!controller.startLive(state.micGranted)) {
+                state.liveOn = false
+                state.toast = "Foto Live tidak didukung di perangkat ini"
+            }
+        } else {
+            controller.stopLive()
+        }
+    }
+
     LaunchedEffect(bindKey, previewView, state.capsReady) {
         val pv = previewView ?: return@LaunchedEffect
         if (!state.capsReady) return@LaunchedEffect

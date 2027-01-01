@@ -1077,9 +1077,8 @@ private fun SheetGrid26(state: CameraState, actions: CameraActions) {
             items += flashItem
             // LIVE has no real implementation on this platform yet: visible
             // like the reference sheet, but honestly dimmed and unusable.
-            items += SheetItem("LIVE", false,
-                { state.toast = "Live Photo belum tersedia" },
-                enabled = false) { c -> LiveGlyph(c, Modifier.size(28.dp)) }
+            items += SheetItem("LIVE", state.liveOn,
+                { state.liveOn = !state.liveOn }) { c -> LiveGlyph(c, Modifier.size(28.dp)) }
             items += SheetItem("TIMER", state.timerSec > 0,
                 { actions.onOpenSheet(SheetKind.TIMER) }) { c -> TimerGlyph(c, Modifier.size(28.dp)) }
             items += exposureItem

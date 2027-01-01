@@ -170,6 +170,7 @@ class CameraState(context: Context) {
     var nightExtAvailable by mutableStateOf(false)
     var bokehExtAvailable by mutableStateOf(false)
     var nightOn by mutableStateOf(false)
+    var liveOn by mutableStateOf(false)
 
     var toast by mutableStateOf<String?>(null)
 

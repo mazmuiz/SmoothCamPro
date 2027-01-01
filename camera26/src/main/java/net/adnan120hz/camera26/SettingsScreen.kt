@@ -60,7 +60,8 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(GlassBackdropBrush)) {
+    // Latar padat, menutupi layar di bawahnya agar tidak ada teks yang tembus.
+    Box(Modifier.fillMaxSize().background(Color(0xFF07090E))) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -73,178 +74,71 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
                     "‹",
                     color = Color.White,
                     fontSize = 30.sp,
-                    modifier = Modifier
-                        .clickable { onBack() }
-                        .padding(end = 14.dp)
+                    modifier = Modifier.clickable { onBack() }.padding(end = 14.dp)
                 )
-                Text(
-                    "Pengaturan & Info",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("Tentang", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(22.dp))
 
-            // ------------------------------------------------ kamera
-            SettingsSectionTitle("KAMERA")
+            SettingsSectionTitle("APLIKASI")
             SettingsCardBox {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Grid", color = Color.White, fontSize = 15.sp)
-                        Text(
-                            "Garis bantu komposisi 3×3 di viewfinder",
-                            color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
-                        )
-                    }
-                    Switch(
-                        checked = state.gridOn,
-                        onCheckedChange = {
-                            state.gridOn = it
-                            state.persistAll()
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Color(0xFF34C759),
-                            uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = Color(0xFF3A3A3C)
-                        )
-                    )
-                }
-            }
-            Text(
-                "Resolusi & frame rate video diatur dari pill format di mode Video; " +
-                    "mode dan kontrol yang tidak didukung perangkat tampil redup dan tidak dapat dipilih.",
-                color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            SettingsDivider()
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Perlindungan Cahaya Matahari", color = Color.White, fontSize = 15.sp)
-                        Text(
-                            "Menyeimbangkan highlight dan bayangan pada foto backlight. Tidak menghapus flare optik.",
-                            color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
-                        )
-                    }
-                    Switch(
-                        checked = state.sunlightProtectionOn,
-                        onCheckedChange = {
-                            state.sunlightProtectionOn = it
-                            state.persistAll()
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Color(0xFF34C759),
-                            uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = Color(0xFF3A3A3C)
-                        )
-                    )
-                }
-            }
-            Spacer(Modifier.height(24.dp))
-
-            Spacer(Modifier.height(24.dp))
-
-            // ------------------------------------------------ kredit
-            SettingsSectionTitle("KREDIT")
-            SettingsCardBox {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    Text(
-                        "Developer IzyStory",
-                        color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold
-                    )
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("NexaCam", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Dikembangkan oleh IzyStory.",
-                        color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp
+                        "Aplikasi ini 100% gratis.",
+                        color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp
                     )
                 }
-                SettingsDivider()
-                SettingsLinkRow("Telegram", "@IzyStory_Dev") {
-                    openUrl("https://t.me/IzyStory_Dev")
-                }
-                SettingsDivider()
-                SettingsLinkRow("TikTok", "@izy.story") {
-                    openUrl("https://www.tiktok.com/@izy.story")
+            }
+
+            SettingsSectionTitle("DIBUAT OLEH")
+            SettingsCardBox {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("IzyStory", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Spacer(Modifier.height(24.dp))
 
-            // ------------------------------------------------ lisensi
+            SettingsSectionTitle("KONTAK RESMI")
+            SettingsCardBox {
+                SettingsLinkRow("TikTok", "@izy.story") { openUrl("https://www.tiktok.com/@izy.story") }
+                SettingsDivider()
+                SettingsLinkRow("Telegram", "@IzyStory") { openUrl("https://t.me/IzyStory") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Jika ada yang menjual aplikasi ini, laporkan ke akun Telegram resmi di atas. " +
+                    "Akun atau aplikasi selain itu adalah clone atau fake.",
+                color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
+            )
+
             SettingsSectionTitle("LISENSI")
             SettingsCardBox {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(
-                        "Basis asli © Adnan.120hz. Seluruh ikon dan elemen antarmuka dalam aplikasi ini " +
-                            "digambar ulang dari nol — bukan aset Apple. iOS dan iPhone adalah " +
-                            "merek dagang Apple Inc.; aplikasi ini adalah karya independen dan " +
-                            "tidak berafiliasi maupun didukung oleh Apple.",
-                        color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        "Aplikasi ini berlisensi GPL v3 atau lebih baru. Kontrol kamera mode Pro dari Open Camera (© Mark Harman). Komponen open-source yang digunakan: AndroidX CameraX, Jetpack " +
-                            "Compose dan Kotlin (Apache License 2.0), serta ML Kit Selfie " +
-                            "Segmentation (Google). Lisensi masing-masing komponen berlaku " +
-                            "untuk bagiannya.",
-                        color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp
+                        "Berlisensi GPL v3 atau lebih baru. Basis kode: camera26 (© Adnan.120hz). " +
+                            "Kontrol kamera mode Pro dari Open Camera (© Mark Harman). " +
+                            "Komponen: AndroidX CameraX, Jetpack Compose, Kotlin (Apache 2.0), " +
+                            "ML Kit Selfie Segmentation (Google).",
+                        color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp
                     )
                 }
             }
-            Spacer(Modifier.height(24.dp))
 
-            // ------------------------------------------------ versi
             SettingsSectionTitle("VERSI")
             SettingsCardBox {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Kamera iOS", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text(versionName, color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp)
-                }
-                // Update notice (only when the GitHub check found a newer
-                // camera release; the check is cached & silent offline).
-                val updTag = state.updateTag
-                val updUrl = state.updateUrl
-                if (updTag != null && updUrl != null) {
-                    SettingsDivider()
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { openUrl(updUrl) }
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "Update tersedia",
-                                color = IosYellow, fontSize = 15.sp, fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                updTag,
-                                color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp
-                            )
-                        }
-                        Text("Unduh  ›", color = IosYellow, fontSize = 13.sp)
-                    }
-                }
-                SettingsDivider()
-                SettingsLinkRow("Perkenalan Developer", "IzyStory") {
-                    state.settingsOpen = false
-                    state.onboardingVisible = true
+                    Text("Versi", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(versionName, color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
                 }
             }
             Spacer(Modifier.height(32.dp))
         }
     }
+}
 
 @Composable
 private fun SettingsSectionTitle(text: String) {

@@ -56,6 +56,7 @@ object AiLut {
     fun selected(c: Context): Set<String> = prefs(c).getStringSet("ais", null)?.toSet() ?: emptySet()
     fun hdr(c: Context) = prefs(c).getBoolean("hdr", false)
     /** Automatic post-capture enhancement is enabled by default. */
+    fun strength(c: Context) = prefs(c).getFloat("lut_strength", 1f)
     fun blinks(c: Context) = prefs(c).getInt("blink", 1)
     fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
     fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
@@ -106,7 +107,7 @@ object AiLut {
         }
         if (notes.isNotEmpty()) note = notes.joinToString(", ")
         prefs(c).getString("lut", null)?.let { name ->
-            try { out = lut(File(lutDir(c), name), out) } catch (e: Throwable) { note = "LUT gagal dipakai" }
+            try { out = lut(File(lutDir(c), name), out, strength(c)) } catch (e: Throwable) { note = "LUT gagal dipakai" }
         }
         return out to note
     }
@@ -276,7 +277,7 @@ object AiLut {
         name
     } catch (e: Throwable) { null }
 
-    private fun lut(file: File, src: Bitmap): Bitmap {
+    private fun lut(file: File, src: Bitmap, strength: Float): Bitmap {
         val (n, d) = parse(file.readText())
         val w = src.width
         val out = Bitmap.createBitmap(w, src.height, Bitmap.Config.ARGB_8888)
@@ -300,7 +301,10 @@ object AiLut {
                         (if (i and 4 == 4) wb else 1 - wb)
                     for (k in 0..2) c[k] += wt * d[((bi * n + gi) * n + ri) * 3 + k]
                 }
-                row[x] = rgb(c[0] * 255, c[1] * 255, c[2] * 255)
+                // Campur hasil LUT dengan foto asli sesuai kekuatan (0..1).
+                val s = strength.coerceIn(0f, 1f)
+                val or = (p shr 16 and 255).toFloat(); val og = (p shr 8 and 255).toFloat(); val ob = (p and 255).toFloat()
+                row[x] = rgb(or * (1 - s) + c[0] * 255 * s, og * (1 - s) + c[1] * 255 * s, ob * (1 - s) + c[2] * 255 * s)
             }
             out.setPixels(row, 0, w, 0, y, w, 1)
         }

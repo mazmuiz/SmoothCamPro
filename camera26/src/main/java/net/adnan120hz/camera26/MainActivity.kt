@@ -139,7 +139,7 @@ private fun PermissionScreen(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "Kamera iOS membutuhkan akses ke kamera agar kamu bisa mengambil foto dan merekam video. Foto dan video hanya disimpan di galeri perangkatmu.",
+            "NexaCam membutuhkan akses ke kamera agar kamu bisa mengambil foto dan merekam video. Foto dan video hanya disimpan di galeri perangkatmu.",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,
             textAlign = TextAlign.Center
