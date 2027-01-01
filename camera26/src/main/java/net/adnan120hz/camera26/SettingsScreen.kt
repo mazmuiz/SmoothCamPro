@@ -3,6 +3,7 @@ package net.adnan120hz.camera26
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SettingsBg = Color(0xFF0B0B0D)
-private val SettingsCard = Color(0xFF1C1C1F)
+private val SettingsBg = Color(0xFF080B12)
+private val SettingsCard = Color(0x992B3542)
 
 /**
  * In-app Settings & Info screen: camera preference(s), developer credit,
@@ -59,7 +60,7 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(SettingsBg)) {
+    Box(Modifier.fillMaxSize().background(GlassBackdropBrush)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -120,6 +121,33 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
                 color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp,
                 modifier = Modifier.padding(top = 8.dp)
             )
+            SettingsDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Perlindungan Cahaya Matahari", color = Color.White, fontSize = 15.sp)
+                        Text(
+                            "Menyeimbangkan highlight dan bayangan pada foto backlight. Tidak menghapus flare optik.",
+                            color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
+                        )
+                    }
+                    Switch(
+                        checked = state.sunlightProtectionOn,
+                        onCheckedChange = {
+                            state.sunlightProtectionOn = it
+                            state.persistAll()
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF34C759),
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Color(0xFF3A3A3C)
+                        )
+                    )
+                }
+            }
             Spacer(Modifier.height(24.dp))
 
             AiLutSection()
@@ -236,8 +264,9 @@ private fun SettingsCardBox(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(SettingsCard)
+            .clip(RoundedCornerShape(22.dp))
+            .background(GlassPanelBrush)
+            .border(1.dp, GlassRim, RoundedCornerShape(22.dp))
     ) {
         content()
     }

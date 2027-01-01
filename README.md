@@ -190,3 +190,7 @@ Requires JDK 17 and Android SDK 35. minSdk 27 (Android 8.1), targetSdk 35.
 
 This project is not affiliated with Apple Inc. All icons and artwork are
 original redraws; no Apple assets are used.
+
+## NexaCam V2 image pipeline
+
+See `NEXACAM_V2_IMAGE_PIPELINE.md` for the HDR fusion safeguards, AI low-light selection, portrait mask refinement, OPPO A7 performance policy, and validation limitations.

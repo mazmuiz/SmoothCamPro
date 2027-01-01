@@ -2,34 +2,54 @@ package net.adnan120hz.camera26
 
 import android.graphics.Bitmap
 import kotlin.math.abs
+import kotlin.math.max
 
-/** Exposure fusion: tiap piksel diambil paling banyak dari foto yang pencahayaannya pas. */
+/** Memory-bounded HDR fusion for the three exposure-bracketed JPEG frames. */
 object Hdr {
+    /** Keep fusion below 3264 px on the long edge for mid-range RAM budgets. */
     fun limit(b: Bitmap): Bitmap {
-        val f = 3264f / maxOf(b.width, b.height)
+        val f = 3264f / max(b.width, b.height)
         return if (f >= 1f) b
-        else Bitmap.createScaledBitmap(b, (b.width * f).toInt(), (b.height * f).toInt(), true)
+        else Bitmap.createScaledBitmap(b, (b.width * f).toInt().coerceAtLeast(1),
+            (b.height * f).toInt().coerceAtLeast(1), true)
     }
 
+    /**
+     * Exposure-aware fusion. Frames are exposure-bracketed, not motion-aligned;
+     * moving subjects can therefore still show ghosting in the fused result.
+     */
     fun fuse(shots: List<Bitmap>): Bitmap {
-        val w = shots[0].width
-        val h = shots[0].height
+        require(shots.size >= 2) { "HDR requires at least two frames" }
+        val reference = shots[shots.size / 2]
+        val w = reference.width
+        val h = reference.height
+        require(shots.all { it.width == w && it.height == h }) { "HDR frame dimensions differ" }
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val rows = shots.map { IntArray(w) }
         val res = IntArray(w)
+        val lum = IntArray(shots.size)
         for (y in 0 until h) {
-            shots.forEachIndexed { i, b -> b.getPixels(rows[i], 0, w, 0, y, w, 1) }
+            shots.forEachIndexed { i, bitmap -> bitmap.getPixels(rows[i], 0, w, 0, y, w, 1) }
             for (x in 0 until w) {
-                var r = 0f; var g = 0f; var b = 0f; var sum = 0f
-                for (row in rows) {
-                    val p = row[x]
-                    val pr = p shr 16 and 255; val pg = p shr 8 and 255; val pb = p and 255
-                    val luma = (pr * 77 + pg * 150 + pb * 29) shr 8
-                    val t = 1f - abs(luma - 128) / 128f
-                    val wt = t * t + 0.02f
-                    r += pr * wt; g += pg * wt; b += pb * wt; sum += wt
+                for (i in rows.indices) {
+                    val p = rows[i][x]
+                    lum[i] = ((p shr 16 and 255) * 77 + (p shr 8 and 255) * 150 + (p and 255) * 29) shr 8
                 }
-                res[x] = -0x1000000 or ((r / sum).toInt() shl 16) or ((g / sum).toInt() shl 8) or (b / sum).toInt()
+                var r = 0f; var g = 0f; var b = 0f; var sum = 0f
+                for (i in rows.indices) {
+                    val p = rows[i][x]
+                    val l = lum[i].toFloat()
+                    // Prefer mid-tones while retaining some shadow/highlight contribution.
+                    val weight = 0.08f + (1f - abs(l - 128f) / 128f).let { it * it }
+                    r += (p shr 16 and 255) * weight
+                    g += (p shr 8 and 255) * weight
+                    b += (p and 255) * weight
+                    sum += weight
+                }
+                val rr = (r / sum).toInt().coerceIn(0, 255)
+                val gg = (g / sum).toInt().coerceIn(0, 255)
+                val bb = (b / sum).toInt().coerceIn(0, 255)
+                res[x] = -0x1000000 or (rr shl 16) or (gg shl 8) or bb
             }
             out.setPixels(res, 0, w, 0, y, w, 1)
         }

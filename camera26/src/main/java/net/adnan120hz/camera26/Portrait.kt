@@ -110,7 +110,10 @@ object PortraitProcessor {
             val my = (y * mh / h).coerceIn(0, mh - 1)
             for (x in 0 until w) {
                 val mx = (x * mw / w).coerceIn(0, mw - 1)
-                val a = conf[my * mw + mx]
+                // Feather the segmentation boundary to avoid a hard cut-out halo.
+                val raw = conf[my * mw + mx]
+                val t = ((raw - 0.28f) / 0.44f).coerceIn(0f, 1f)
+                val a = t * t * (3f - 2f * t)
                 val idx = y * w + x
                 val f = fgPx[idx]
                 val b = bgPx[idx]

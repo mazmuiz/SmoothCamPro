@@ -82,6 +82,10 @@ class CameraController(private val context: Context) {
     var camera: Camera? = null
         private set
 
+    /** Real device/HAL capability snapshot; feature UI should gate on these facts. */
+    var engineProfile: CameraEngineProfile = CameraEngineProfile()
+        private set
+
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
@@ -237,6 +241,7 @@ class CameraController(private val context: Context) {
 
     suspend fun initProvider(): ProcessCameraProvider {
         provider?.let { return it }
+        engineProfile = inspectCameraEngine(context.applicationContext)
         val p = ProcessCameraProvider.getInstance(context).awaitValue(mainExecutor)
         provider = p
         return p
@@ -611,7 +616,7 @@ class CameraController(private val context: Context) {
     private fun sharpen(builder: ImageCapture.Builder) {
         androidx.camera.camera2.interop.Camera2Interop.Extender(builder)
             .setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
-            .setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_FAST)
             .setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY)
             .setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON)
     }
@@ -623,6 +628,7 @@ class CameraController(private val context: Context) {
         gradeMatrix: FloatArray? = null,
         portraitStrength: Float? = null,
         photoConfig: PhotoConfig? = null,
+        sunlightProtection: Boolean = true,
         onSaved: (Uri) -> Unit,
         onError: (String) -> Unit,
         onNotice: (String) -> Unit = {}
@@ -637,17 +643,20 @@ class CameraController(private val context: Context) {
                             // Natural baseline tuning is applied when the user has
                             // not selected a manual preset: restrained detail, colour
                             // and tonal lift without an aggressive HDR/cartoon look.
+                            val sunlightBalanced = if (sunlightProtection) {
+                                SunlightProcessor.apply(processed)
+                            } else processed
                             val effectiveConfig = photoConfig ?: PhotoConfig(
-                                sharpness = 0.12f,
-                                saturation = 1.035f,
-                                contrast = 1.025f,
-                                gamma = 1.015f,
-                                denoise = 0.06f
+                                sharpness = 0.055f,
+                                saturation = 1.025f,
+                                contrast = 1.015f,
+                                gamma = 1.01f,
+                                denoise = 0.14f
                             )
                             val configured = if (!effectiveConfig.isNeutral) {
-                                PhotoConfigProcessor.apply(processed, effectiveConfig)
+                                PhotoConfigProcessor.apply(sunlightBalanced, effectiveConfig)
                             } else {
-                                processed
+                                sunlightBalanced
                             }
                             val (edited, aiNote) = AiLut.apply(context, configured)
                             val finalBmp = if (squareCrop) cropBitmapToSquare(edited) else edited

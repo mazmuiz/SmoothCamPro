@@ -54,7 +54,7 @@ fun OnboardingScreen(onStart: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0B0D))
+            .background(GlassBackdropBrush)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -101,7 +101,7 @@ fun OnboardingScreen(onStart: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text(
                 "IzyStory",
-                color = IosYellow,
+                color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -117,14 +117,14 @@ fun OnboardingScreen(onStart: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(50))
-                    .background(IosYellow)
+                    .background(IosBlue)
                     .clickable { onStart() }
                     .padding(vertical = 15.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     "Mulai",
-                    color = Color.Black,
+                    color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -146,7 +146,8 @@ private fun IntroLinkButton(label: String, value: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF1C1C1F))
+            .background(GlassPillBrush)
+            .border(1.dp, GlassRim, RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically

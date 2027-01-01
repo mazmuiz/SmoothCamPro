@@ -28,6 +28,9 @@ import kotlin.math.sin
 
 val IosYellow = Color(0xFFFFD60A)
 
+/** Biru aksen ala iOS (tombol utama, tanda aktif). */
+val IosBlue = Color(0xFF0A84FF)
+
 // ---------------------------------------------------------------------------
 // Liquid Glass material (iOS 26), calmed down (user: reflections were
 // excessive and entry GPUs lagged): darker, flatter translucent gray with
@@ -36,20 +39,18 @@ val IosYellow = Color(0xFFFFD60A)
 // this UI; the expensive per-frame layers live only in the carousel
 // bubble and are tiered by PerfTier there).
 // ---------------------------------------------------------------------------
+val GlassBackdropBrush = Brush.verticalGradient(
+    listOf(Color(0xFF101722), Color(0xFF080B12), Color(0xFF05070B))
+)
 val GlassPanelBrush = Brush.verticalGradient(
-    listOf(Color(0xCC333336), Color(0xBF26262A))
+    listOf(Color(0xB83B4654), Color(0x9E202A37), Color(0xB0121923))
 )
-// fix11: the top/format pills used a markedly thinner wash (72%/65%
-// alpha) than every other glass surface, so over a bright preview they
-// read as "no background" while the bottom strip looked solid. The pill
-// brush now carries the same discipline as the panel/button surfaces
-// (~88%/~84%) — still glass, never see-through, in every mode.
 val GlassPillBrush = Brush.verticalGradient(
-    listOf(Color(0xE038383D), Color(0xD62B2B30))
+    listOf(Color(0xC94A5665), Color(0xA82B3542), Color(0xB51A2430))
 )
-val GlassRim = Color.White.copy(alpha = 0.20f)
-val GlassSheen = Color.White.copy(alpha = 0.10f)
-val GlassButton = Color(0xF238383B)
+val GlassRim = Color.White.copy(alpha = 0.34f)
+val GlassSheen = Color.White.copy(alpha = 0.16f)
+val GlassButton = Color(0xB83B4654)
 
 @Composable
 fun FlashGlyph(

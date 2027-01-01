@@ -177,27 +177,29 @@ fun ThumbnailButton(
     actions: CameraActions,
     modifier: Modifier = Modifier
 ) {
+    // Selalu terlihat, seperti iPhone: foto terakhir, atau kotak kosong
+    // netral bila galeri belum punya foto. Ketuk untuk membuka galeri.
+    val shape = RoundedCornerShape(12.dp)
     val bmp = state.thumbBitmap
-    if (bmp == null) {
-        // iOS shows nothing here until a photo exists — no placeholder glyph.
-        Spacer(modifier.size(46.dp))
-        return
-    }
     Box(
         modifier
             .size(46.dp)
-            .clip(CircleShape)
-            .background(Color(0xFF2C2C2E))
-            .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+            .clip(shape)
+            .background(GlassPillBrush)
+            .border(1.dp, Color.White.copy(alpha = 0.35f), shape)
             .clickable { actions.onThumbnailTap() },
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.foundation.Image(
-            bitmap = bmp.asImageBitmap(),
-            contentDescription = null,
-            modifier = Modifier.size(46.dp),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-        )
+        if (bmp != null) {
+            androidx.compose.foundation.Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = "Galeri",
+                modifier = Modifier.size(46.dp).clip(shape),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
+        } else {
+            Text("\u25A3", color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp)
+        }
     }
 }
 
@@ -207,7 +209,8 @@ fun FlipButton(actions: CameraActions, modifier: Modifier = Modifier) {
         modifier
             .size(46.dp)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(GlassPillBrush)
+            .border(1.dp, GlassRim, RoundedCornerShape(50))
             .clickable { actions.onFlip() },
         contentAlignment = Alignment.Center
     ) {
@@ -986,7 +989,7 @@ fun IosAdjustBar(kind: SheetKind, state: CameraState, actions: CameraActions) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(50))
-                .background(Color(0xE62C2C30))
+                .background(GlassPillBrush)
                 .border(1.dp, GlassRim, RoundedCornerShape(50))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically

@@ -60,6 +60,8 @@ class CameraState(context: Context) {
         }
     )
     var gridOn by mutableStateOf(prefs?.getBoolean("grid", false) ?: false)
+    // Gentle still-photo backlight protection; enabled by default.
+    var sunlightProtectionOn by mutableStateOf(prefs?.getBoolean("sunlight_protection", true) ?: true)
 
     // Exposure compensation (index into the device range).
     var exposureIndex by mutableStateOf(0)
@@ -102,11 +104,11 @@ class CameraState(context: Context) {
     // CONFIG (this app's own photo-quality settings, PhotoConfig.kt):
     // five real adjustments applied to captured photos, persisted.
     var configPresetId by mutableStateOf(prefs?.getString("config_preset", "default") ?: "default")
-    var configSharpness by mutableFloatStateOf(prefs?.getFloat("config_sharpness", 0f) ?: 0f)
-    var configSaturation by mutableFloatStateOf(prefs?.getFloat("config_saturation", 1f) ?: 1f)
-    var configContrast by mutableFloatStateOf(prefs?.getFloat("config_contrast", 1f) ?: 1f)
-    var configGamma by mutableFloatStateOf(prefs?.getFloat("config_gamma", 1f) ?: 1f)
-    var configDenoise by mutableFloatStateOf(prefs?.getFloat("config_denoise", 0f) ?: 0f)
+    var configSharpness by mutableFloatStateOf(prefs?.getFloat("config_sharpness", 0.055f) ?: 0.055f)
+    var configSaturation by mutableFloatStateOf(prefs?.getFloat("config_saturation", 1.025f) ?: 1.025f)
+    var configContrast by mutableFloatStateOf(prefs?.getFloat("config_contrast", 1.015f) ?: 1.015f)
+    var configGamma by mutableFloatStateOf(prefs?.getFloat("config_gamma", 1.01f) ?: 1.01f)
+    var configDenoise by mutableFloatStateOf(prefs?.getFloat("config_denoise", 0.14f) ?: 0.14f)
 
     fun photoConfig(): PhotoConfig = PhotoConfig(
         sharpness = configSharpness,
@@ -389,6 +391,7 @@ class CameraState(context: Context) {
                 }
             )
             .putBoolean("grid", gridOn)
+            .putBoolean("sunlight_protection", sunlightProtectionOn)
             .putInt("fps", fps)
             .putString("video_quality", videoRes?.qualityName)
             .putString("filter_id", filterId)

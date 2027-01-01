@@ -10,6 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -43,13 +46,42 @@ object AiLut {
     fun lutDir(c: Context) = File(c.filesDir, "luts").apply { mkdirs(); FilterGrade.install(this) }
     fun selected(c: Context): Set<String> = prefs(c).getStringSet("ais", null)?.toSet() ?: emptySet()
     fun hdr(c: Context) = prefs(c).getBoolean("hdr", false)
-    fun active(c: Context) = selected(c).isNotEmpty() || prefs(c).getString("lut", null) != null
+    /** Automatic post-capture enhancement is enabled by default. */
+    fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
+    fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
+
+    /**
+     * Select a conservative enhancement only when the captured image is genuinely dark.
+     * The tiny 64x64 luminance probe avoids running a neural model on every daylight photo.
+     */
+    private fun isLowLight(src: Bitmap): Boolean {
+        if (src.width < 2 || src.height < 2) return false
+        val w = 64
+        val h = 64
+        val probe = Bitmap.createScaledBitmap(src, w, h, true)
+        val px = IntArray(w * h)
+        probe.getPixels(px, 0, w, 0, 0, w, h)
+        var sum = 0L
+        var dark = 0
+        for (p in px) {
+            val y = (77 * (p shr 16 and 255) + 150 * (p shr 8 and 255) + 29 * (p and 255)) shr 8
+            sum += y
+            if (y < 72) dark++
+        }
+        if (probe !== src && !probe.isRecycled) probe.recycle()
+        val mean = sum.toFloat() / (px.size * 255f)
+        val darkRatio = dark.toFloat() / px.size
+        return mean < 0.34f && darkRatio > 0.35f
+    }
 
     fun apply(c: Context, src: Bitmap): Pair<Bitmap, String?> {
         var out = src
         var note: String? = null
-        val on = selected(c)
+        val manuallySelected = selected(c)
+        val autoSelected = manuallySelected.isEmpty() && autoEnabled(c) && isLowLight(src)
+        val on = if (autoSelected) setOf("zerodce_512_fp16") else manuallySelected
         val notes = mutableListOf<String>()
+        if (autoSelected) notes.add("AI cahaya rendah otomatis")
         // Filter dulu, perbesaran terakhir supaya tidak memproses gambar raksasa.
         for (m in MODELS.filter { it.file in on }.sortedBy { it.kind == "sr" }) {
             try {
@@ -273,9 +305,13 @@ fun AiLutSection() {
     val p = AiLut.prefs(c)
     var ais by remember { mutableStateOf(AiLut.selected(c)) }
     var hdr by remember { mutableStateOf(AiLut.hdr(c)) }
+    var autoAi by remember { mutableStateOf(AiLut.autoEnabled(c)) }
     fun saveAis(v: Set<String>) { ais = v; p.edit().putStringSet("ais", v).apply() }
     var lut by remember { mutableStateOf(p.getString("lut", null)) }
     var luts by remember { mutableStateOf(AiLut.lutDir(c).list().orEmpty().sorted()) }
+    fun lutLabel(fileName: String): String = fileName.removeSuffix(".cube")
+        .replace("Nexa_Leica_Inspired_", "Leica-inspired · ")
+        .replace("_", " ")
     fun toast(s: String) = Toast.makeText(c, s, Toast.LENGTH_SHORT).show()
     fun pickLut(name: String?) { lut = name; p.edit().putString("lut", name).apply() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -286,16 +322,24 @@ fun AiLutSection() {
         }
     }
     @Composable
-    fun item(text: String, on: Boolean, click: () -> Unit) = Text(
-        (if (on) "● " else "○ ") + text, color = Color.White,
-        modifier = Modifier.fillMaxWidth().clickable { click() }.padding(vertical = 10.dp)
-    )
+    fun item(text: String, on: Boolean, click: () -> Unit) = Row(
+        Modifier.fillMaxWidth().clickable { click() }.padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, color = Color.White, modifier = Modifier.weight(1f))
+        if (on) Text("\u2713", color = IosBlue, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+    }
     Column {
-        Text("HDR", color = Color.Gray)
+        Text("HDR", color = Color.Gray, fontSize = 13.sp)
         item("HDR Ultra (3 jepretan, tahan diam)", hdr) { hdr = !hdr; p.edit().putBoolean("hdr", hdr).apply() }
         Spacer(Modifier.height(16.dp))
-        Text("AI FOTO (bisa pilih beberapa)", color = Color.Gray)
-        item("Matikan semua", ais.isEmpty()) { saveAis(emptySet()) }
+        Text("AI FOTO", color = Color.Gray, fontSize = 13.sp)
+        item("AI Otomatis setelah memotret (khusus kondisi cahaya rendah)", autoAi) {
+            autoAi = !autoAi
+            p.edit().putBoolean("auto_ai", autoAi).apply()
+        }
+        Text("Model manual (opsional)", color = Color.Gray, fontSize = 12.sp)
+        item("Matikan pilihan manual", ais.isEmpty()) { saveAis(emptySet()) }
         MODELS.forEach { m ->
             item(m.label, m.file in ais) {
                 if (m.file in ais) saveAis(ais - m.file)
@@ -317,10 +361,10 @@ fun AiLutSection() {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("LUT", color = Color.Gray)
+        Text("LUT", color = Color.Gray, fontSize = 13.sp)
         item("Tanpa LUT", lut == null) { pickLut(null) }
-        luts.forEach { name -> item(name, lut == name) { pickLut(name) } }
-        Text("+ Import LUT (.cube)", color = Color.Yellow,
+        luts.forEach { name -> item(lutLabel(name), lut == name) { pickLut(name) } }
+        Text("Impor LUT (.cube)", color = IosBlue,
             modifier = Modifier.clickable { picker.launch(arrayOf("*/*")) }.padding(vertical = 10.dp))
     }
 }

@@ -93,7 +93,7 @@ fun CameraApp() {
         onDispose { lifecycle?.removeObserver(observer) }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(GlassBackdropBrush)) {
         if (granted) {
             CameraScreen()
         } else {
@@ -139,7 +139,7 @@ private fun PermissionScreen(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "Camera26 membutuhkan akses ke kamera agar kamu bisa mengambil foto dan merekam video. Foto dan video hanya disimpan di galeri perangkatmu.",
+            "Kamera iOS membutuhkan akses ke kamera agar kamu bisa mengambil foto dan merekam video. Foto dan video hanya disimpan di galeri perangkatmu.",
             color = Color.White.copy(alpha = 0.65f),
             fontSize = 14.sp,
             textAlign = TextAlign.Center
@@ -148,7 +148,7 @@ private fun PermissionScreen(
         if (permanent) {
             Text(
                 "Izin kamera dimatikan. Aktifkan lewat Pengaturan sistem untuk melanjutkan.",
-                color = IosYellow,
+                color = Color.White.copy(alpha = 0.65f),
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
@@ -156,8 +156,8 @@ private fun PermissionScreen(
             Button(
                 onClick = onOpenSettings,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = IosYellow,
-                    contentColor = Color.Black
+                    containerColor = IosBlue,
+                    contentColor = Color.White
                 ),
                 shape = RoundedCornerShape(50)
             ) {
@@ -167,8 +167,8 @@ private fun PermissionScreen(
             Button(
                 onClick = onRequest,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = IosYellow,
-                    contentColor = Color.Black
+                    containerColor = IosBlue,
+                    contentColor = Color.White
                 ),
                 shape = RoundedCornerShape(50)
             ) {

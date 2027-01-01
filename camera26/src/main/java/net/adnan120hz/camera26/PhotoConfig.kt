@@ -37,24 +37,27 @@ data class PhotoConfig(
 data class PhotoConfigPreset(val id: String, val label: String, val config: PhotoConfig)
 
 val PhotoConfigPresets: List<PhotoConfigPreset> = listOf(
-    PhotoConfigPreset("default", "Default", PhotoConfig()),
+    PhotoConfigPreset("default", "Natural", PhotoConfig(
+        sharpness = 0.055f, saturation = 1.025f, contrast = 1.015f,
+        gamma = 1.01f, denoise = 0.14f
+    )),
     PhotoConfigPreset(
         "natural", "Natural",
-        PhotoConfig(sharpness = 0.25f, saturation = 1.10f, contrast = 1.05f, denoise = 0.25f)
+        PhotoConfig(sharpness = 0.065f, saturation = 1.035f, contrast = 1.025f, denoise = 0.16f)
     ),
     PhotoConfigPreset(
         "vivid", "Vivid",
-        PhotoConfig(sharpness = 0.40f, saturation = 1.60f, contrast = 1.20f, denoise = 0.10f)
+        PhotoConfig(sharpness = 0.10f, saturation = 1.12f, contrast = 1.06f, denoise = 0.12f)
     ),
     PhotoConfigPreset(
         "tajam", "Tajam",
-        PhotoConfig(sharpness = 1.0f, saturation = 1.08f, contrast = 1.10f, denoise = 0.05f)
+        PhotoConfig(sharpness = 0.18f, saturation = 1.04f, contrast = 1.04f, denoise = 0.10f)
     ),
     PhotoConfigPreset(
         "malam", "Malam",
         PhotoConfig(
-            sharpness = 0.15f, saturation = 1.10f, contrast = 0.90f,
-            gamma = 1.55f, denoise = 0.75f
+            sharpness = 0.045f, saturation = 1.025f, contrast = 0.94f,
+            gamma = 1.12f, denoise = 0.30f
         )
     )
 )

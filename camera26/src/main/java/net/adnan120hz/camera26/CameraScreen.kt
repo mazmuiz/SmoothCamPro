@@ -33,6 +33,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -305,6 +306,7 @@ private fun CameraScreenContent() {
             gradeMatrix = gradeMatrix,
             portraitStrength = portraitStrength,
             photoConfig = photoConfig,
+            sunlightProtection = state.sunlightProtectionOn,
             onSaved = { state.isSavingPhoto = false; refreshThumb() },
             onError = { msg -> state.isSavingPhoto = false; state.toast = msg },
             onNotice = { msg -> state.toast = msg }
@@ -1535,7 +1537,8 @@ private fun CameraScreenContent() {
                 Modifier
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color.Black.copy(alpha = 0.62f))
+                    .background(GlassPanelBrush)
+                    .border(1.dp, GlassRim, RoundedCornerShape(18.dp))
                     .padding(horizontal = 18.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1562,7 +1565,8 @@ private fun CameraScreenContent() {
                     .statusBarsPadding()
                     .padding(top = 12.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(GlassPillBrush)
+                    .border(1.dp, GlassRim, RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1590,7 +1594,8 @@ private fun CameraScreenContent() {
                     .statusBarsPadding()
                     .padding(top = 12.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(GlassPillBrush)
+                    .border(1.dp, GlassRim, RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1612,29 +1617,6 @@ private fun CameraScreenContent() {
 
         // Controls (single iOS 26 UI).
         Controls26(state, actions)
-
-        // Gallery shortcut: lower-left, clear of the top camera controls.
-        Box(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 116.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.Black.copy(alpha = 0.42f))
-                    .clickable { showGallery = true }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("▣", color = Color.White, fontSize = 19.sp)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Galeri",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
 
         if (state.settingsOpen) {
             CameraSettingsScreen(state, onBack = { state.settingsOpen = false })

@@ -12,6 +12,7 @@ import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -55,7 +56,7 @@ fun LiveGallery(onClose: () -> Unit) {
     }
     BackHandler { if (selected != null) selected = null else onClose() }
 
-    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(GlassBackdropBrush).safeDrawingPadding()) {
         val photo = selected
         if (photo == null) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().padding(top = 48.dp)) {
@@ -73,11 +74,15 @@ fun LiveGallery(onClose: () -> Unit) {
         Text(
             "Galeri HP", color = Color.White,
             modifier = Modifier.align(Alignment.TopEnd)
-                .clickable { openSystemGallery(context, selected?.uri) }.padding(16.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .background(GlassPillBrush).border(1.dp, GlassRim, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .clickable { openSystemGallery(context, selected?.uri) }.padding(horizontal = 16.dp, vertical = 10.dp)
         )
         Text(
             "Tutup", color = Color.White,
-            modifier = Modifier.clickable { if (selected != null) selected = null else onClose() }.padding(16.dp)
+            modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .background(GlassPillBrush).border(1.dp, GlassRim, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .clickable { if (selected != null) selected = null else onClose() }.padding(horizontal = 16.dp, vertical = 10.dp)
         )
     }
 }

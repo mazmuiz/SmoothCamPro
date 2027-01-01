@@ -258,6 +258,56 @@ data class FilterGrade(
                 curveShadow = 0.22f,
                 curveHighlight = 0.10f
             ),
+            // Original NexaCam profiles inspired by broad photographic characteristics
+            // (natural color, restrained chrome, classic film and monochrome). These are
+            // not Leica firmware, proprietary Leica LUTs, or official Leica color science.
+            "Nexa_Leica_Inspired_Natural" to FilterGrade(
+                contrast = 1.035f, saturation = 0.94f, temperature = 0.015f, fade = 0.025f,
+                lift = floatArrayOf(0.003f, 0.003f, 0.004f),
+                gain = floatArrayOf(1.008f, 1.006f, 1.004f),
+                shadowTint = floatArrayOf(0.001f, 0.001f, 0.003f),
+                highlightTint = floatArrayOf(0.003f, 0.003f, 0.002f),
+                bloomStrength = 0.015f, bloomThreshold = 0.94f, grain = 0.003f,
+                vignette = 0.08f, clarity = 0.025f, curveShadow = 0.035f, curveHighlight = 0.045f
+            ),
+            "Nexa_Leica_Inspired_Chrome" to FilterGrade(
+                contrast = 1.075f, saturation = 0.78f, temperature = -0.035f, fade = 0.055f,
+                lift = floatArrayOf(0.002f, 0.004f, 0.008f),
+                gain = floatArrayOf(1.004f, 1.006f, 1.012f),
+                shadowTint = floatArrayOf(-0.003f, 0.002f, 0.008f),
+                highlightTint = floatArrayOf(0.002f, 0.004f, 0.008f),
+                bloomStrength = 0.01f, bloomThreshold = 0.95f, grain = 0.008f,
+                vignette = 0.16f, clarity = 0.055f, curveShadow = 0.09f, curveHighlight = 0.035f
+            ),
+            "Nexa_Leica_Inspired_Classic" to FilterGrade(
+                contrast = 1.13f, saturation = 0.86f, temperature = 0.075f, fade = 0.105f,
+                lift = floatArrayOf(0.010f, 0.007f, 0.002f),
+                gain = floatArrayOf(1.012f, 1.006f, 0.994f),
+                shadowTint = floatArrayOf(0.006f, 0.002f, -0.004f),
+                highlightTint = floatArrayOf(0.014f, 0.009f, 0.002f),
+                bloomStrength = 0.035f, bloomThreshold = 0.91f, grain = 0.018f,
+                vignette = 0.22f, clarity = 0.045f, halation = 0.06f,
+                curveShadow = 0.16f, curveHighlight = 0.055f
+            ),
+            "Nexa_Leica_Inspired_Cine_Warm" to FilterGrade(
+                contrast = 1.055f, saturation = 0.91f, temperature = 0.12f, fade = 0.085f,
+                lift = floatArrayOf(0.008f, 0.005f, 0.001f),
+                gain = floatArrayOf(1.014f, 1.006f, 0.988f),
+                shadowTint = floatArrayOf(0.003f, 0.002f, 0.008f),
+                highlightTint = floatArrayOf(0.018f, 0.012f, 0.004f),
+                bloomStrength = 0.055f, bloomThreshold = 0.90f, grain = 0.012f,
+                vignette = 0.18f, clarity = 0.035f, halation = 0.085f,
+                curveShadow = 0.095f, curveHighlight = 0.075f
+            ),
+            "Nexa_Leica_Inspired_Monochrome" to FilterGrade(
+                contrast = 1.12f, saturation = 0.0f, temperature = 0f, fade = 0.035f,
+                lift = floatArrayOf(0.002f, 0.002f, 0.002f),
+                gain = floatArrayOf(1.008f, 1.008f, 1.008f),
+                shadowTint = floatArrayOf(0f, 0f, 0f),
+                highlightTint = floatArrayOf(0.002f, 0.002f, 0.002f),
+                bloomStrength = 0.012f, bloomThreshold = 0.95f, grain = 0.022f,
+                vignette = 0.20f, clarity = 0.07f, curveShadow = 0.12f, curveHighlight = 0.06f
+            ),
             )
             val n = 17
             for ((name, grade) in looks) {

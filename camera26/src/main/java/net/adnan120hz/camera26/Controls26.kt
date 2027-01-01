@@ -396,7 +396,8 @@ fun Controls26(state: CameraState, actions: CameraActions) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(Color.Black)
+                    .background(GlassPanelBrush)
+                    .border(1.dp, GlassRim, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                     .navigationBarsPadding()
                     .padding(bottom = 20.dp)
             ) {
@@ -535,7 +536,8 @@ private fun PanoGuide(state: CameraState, actions: CameraActions) {
                         .offset(x = progressW - 15.dp)
                         .size(width = 30.dp, height = 20.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color.Black.copy(alpha = 0.35f))
+                        .background(GlassPillBrush)
+                        .border(1.dp, GlassRim, RoundedCornerShape(50))
                         .border(1.5.dp, Color.White, RoundedCornerShape(4.dp)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -564,7 +566,8 @@ private fun PanoGuide(state: CameraState, actions: CameraActions) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(GlassPillBrush)
+                    .border(1.dp, GlassRim, RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
@@ -580,7 +583,8 @@ private fun PanoGuide(state: CameraState, actions: CameraActions) {
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.45f))
+                        .background(GlassPillBrush)
+                    .border(1.dp, GlassRim, RoundedCornerShape(50))
                         .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
                         .clickable { actions.onPanoCancel() },
                     contentAlignment = Alignment.Center
