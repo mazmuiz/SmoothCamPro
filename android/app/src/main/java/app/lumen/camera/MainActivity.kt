@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT < 29) requestPermissions(arrayOf("android.permission.WRITE_EXTERNAL_STORAGE"), 8)
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7)
         lockOrientationForPhones()
         // camera UI is always dark: light status / navigation icons on any system theme

@@ -105,7 +105,7 @@ class CameraEngine(context: Context) {
         closeCamera()
         caps = c
         device = suspendCancellableCoroutine { cont ->
-            manager.openCamera(c.id, executor, object : CameraDevice.StateCallback() {
+            openCompat(c.id, object : CameraDevice.StateCallback() {
                 override fun onOpened(d: CameraDevice) { if (cont.isActive) cont.resume(d) }
                 override fun onDisconnected(d: CameraDevice) {
                     d.close()
@@ -149,17 +149,31 @@ class CameraEngine(context: Context) {
         imgThread.quitSafely()
     }
 
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun openCompat(id: String, callback: CameraDevice.StateCallback) {
+        if (Build.VERSION.SDK_INT >= 28) manager.openCamera(id, executor, callback)
+        else manager.openCamera(id, callback, camHandler)
+    }
+
     // ---- sessions ---------------------------------------------------------------------
     private suspend fun createSession(type: Int, outputs: List<OutputConfiguration>): CameraCaptureSession {
         val dev = device ?: error("camera not open")
         return suspendCancellableCoroutine { cont ->
-            val cfg = SessionConfiguration(type, outputs, executor, object : CameraCaptureSession.StateCallback() {
+            val callback = object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(s: CameraCaptureSession) { if (cont.isActive) cont.resume(s) }
                 override fun onConfigureFailed(s: CameraCaptureSession) {
                     if (cont.isActive) cont.resumeWithException(IllegalStateException("session configuration failed"))
                 }
-            })
-            dev.createCaptureSession(cfg)
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                dev.createCaptureSession(SessionConfiguration(type, outputs, executor, callback))
+            } else if (type == SessionConfiguration.SESSION_HIGH_SPEED) {
+                @Suppress("DEPRECATION")
+                dev.createConstrainedHighSpeedCaptureSession(outputs.mapNotNull { it.surface }, callback, camHandler)
+            } else {
+                @Suppress("DEPRECATION")
+                dev.createCaptureSessionByOutputConfigurations(outputs, callback, camHandler)
+            }
         }
     }
 

@@ -25,11 +25,18 @@ object MediaSaver {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, DIR)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                put(MediaStore.MediaColumns.RELATIVE_PATH, DIR)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = java.io.File(android.os.Environment.getExternalStorageDirectory(), DIR).apply { mkdirs() }
+                @Suppress("DEPRECATION")
+                put(MediaStore.MediaColumns.DATA, java.io.File(dir, name).absolutePath)
+            }
         }
-        val coll = if (video) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        else MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val coll = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         return context.contentResolver.insert(coll, values) ?: error("MediaStore insert failed")
     }
 
@@ -57,7 +64,7 @@ object MediaSaver {
         val notice = if (photo) SaveNotice.start(context) else 0
         if (photo) watermark(context, uri)
         val v = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-        context.contentResolver.update(uri, v, null, null)
+        if (android.os.Build.VERSION.SDK_INT >= 29) context.contentResolver.update(uri, v, null, null)
         if (photo) SaveNotice.done(context, notice, uri)
     }
 

@@ -148,9 +148,10 @@ class GyroLogger(context: Context) : SensorEventListener {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Lumen")
+            if (android.os.Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Lumen")
+                else put("_data", java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }, getAsString(MediaStore.MediaColumns.DISPLAY_NAME)).absolutePath)
         }
-        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+        val uri = context.contentResolver.insert(if (android.os.Build.VERSION.SDK_INT >= 29) MediaStore.Downloads.EXTERNAL_CONTENT_URI else MediaStore.Files.getContentUri("external"), values) ?: return null
         context.contentResolver.openOutputStream(uri)?.use { it.write(gcsv(clip).toByteArray()) }
         return uri
     }

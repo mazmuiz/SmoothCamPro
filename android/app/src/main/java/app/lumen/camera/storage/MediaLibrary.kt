@@ -25,7 +25,7 @@ data class MediaItem(
 
 /** Reads, thumbnails and deletes the app's own captures through MediaStore. */
 object MediaLibrary {
-    private val FILES = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    private val FILES = MediaStore.Files.getContentUri("external")
 
     fun list(context: Context): List<MediaItem> {
         val proj = arrayOf(
@@ -34,9 +34,9 @@ object MediaLibrary {
             MediaStore.MediaColumns.HEIGHT, MediaStore.MediaColumns.DURATION, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.MIME_TYPE,
         )
         val sel = "(${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE}=?) AND " +
-            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
+            (if (android.os.Build.VERSION.SDK_INT >= 29) "relative_path LIKE ?" else "_data LIKE ?")
         val args = arrayOf(
-            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(), MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(), "DCIM/Lumen%",
+            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(), MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(), if (android.os.Build.VERSION.SDK_INT >= 29) "DCIM/Lumen%" else "%/DCIM/Lumen/%",
         )
         val out = mutableListOf<MediaItem>()
         try {
@@ -59,12 +59,15 @@ object MediaLibrary {
     }
 
     fun thumbnail(context: Context, item: MediaItem, px: Int = 384): Bitmap? = try {
-        context.contentResolver.loadThumbnail(item.uri, Size(px, px), null)
+        if (android.os.Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(item.uri, Size(px, px), null)
+        else if (item.isVideo) MediaStore.Video.Thumbnails.getThumbnail(context.contentResolver, item.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+        else loadImage(context, item, px)
     } catch (_: Exception) { null }
 
     /** Full image, decoded no larger than [maxSide] (EXIF rotation applied by ImageDecoder). */
     fun loadImage(context: Context, item: MediaItem, maxSide: Int): Bitmap? = try {
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, item.uri)) { dec, info, _ ->
+        if (android.os.Build.VERSION.SDK_INT < 28) decodeOld(context, item, maxSide)
+        else ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, item.uri)) { dec, info, _ ->
             val s = maxOf(info.size.width, info.size.height)
             if (s > maxSide) {
                 val f = maxSide.toFloat() / s
@@ -73,6 +76,16 @@ object MediaLibrary {
             dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
     } catch (_: Exception) { null }
+
+    private fun decodeOld(context: Context, item: MediaItem, maxSide: Int): Bitmap? {
+        val cr = context.contentResolver
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(item.uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+        var sample = 1
+        while (maxOf(o.outWidth, o.outHeight) / sample > maxSide) sample *= 2
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        return cr.openInputStream(item.uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+    }
 
     /** Photo details for the info panel (label to value). */
     fun details(context: Context, item: MediaItem): List<Pair<String, String>> {

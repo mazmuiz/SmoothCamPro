@@ -57,7 +57,7 @@ class CameraCaps(
     private fun hasCap(c: Int) = capabilities.contains(c)
 
     val isLogical = hasCap(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_LOGICAL_MULTI_CAMERA)
-    val physicalIds: Set<String> = if (isLogical) chars.physicalCameraIds else emptySet()
+    val physicalIds: Set<String> = if (isLogical && Build.VERSION.SDK_INT >= 28) chars.physicalCameraIds else emptySet()
     val manualSensor = hasCap(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR)
     val manualPost = hasCap(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_POST_PROCESSING)
     val rawCapable = hasCap(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_RAW)

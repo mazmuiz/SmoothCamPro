@@ -44,12 +44,12 @@ class DeviceOrientation(context: Context) {
 /** Thermal status (Android 10+). The app never disables thermal protection. */
 class ThermalMonitor(context: Context) {
     private val pm = context.getSystemService(PowerManager::class.java)
-    private val _status = MutableStateFlow(pm.currentThermalStatus)
+    private val _status = MutableStateFlow(if (android.os.Build.VERSION.SDK_INT >= 29) pm.currentThermalStatus else 0)
     val status: StateFlow<Int> = _status
-    private val listener = PowerManager.OnThermalStatusChangedListener { _status.value = it }
+    private val listener by lazy { PowerManager.OnThermalStatusChangedListener { _status.value = it } }
 
-    fun start() = pm.addThermalStatusListener(listener)
-    fun stop() = pm.removeThermalStatusListener(listener)
+    fun start() { if (android.os.Build.VERSION.SDK_INT >= 29) pm.addThermalStatusListener(listener) }
+    fun stop() { if (android.os.Build.VERSION.SDK_INT >= 29) pm.removeThermalStatusListener(listener) }
 
     val shouldStopRecording: Boolean get() = _status.value >= PowerManager.THERMAL_STATUS_SEVERE
     val isWarm: Boolean get() = _status.value >= PowerManager.THERMAL_STATUS_MODERATE
