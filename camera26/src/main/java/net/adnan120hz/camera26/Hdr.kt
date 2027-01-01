@@ -6,7 +6,7 @@ import kotlin.math.abs
 /** Exposure fusion: tiap piksel diambil paling banyak dari foto yang pencahayaannya pas. */
 object Hdr {
     fun limit(b: Bitmap): Bitmap {
-        val f = 2560f / maxOf(b.width, b.height)
+        val f = 3264f / maxOf(b.width, b.height)
         return if (f >= 1f) b
         else Bitmap.createScaledBitmap(b, (b.width * f).toInt(), (b.height * f).toInt(), true)
     }

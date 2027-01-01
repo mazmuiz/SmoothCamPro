@@ -39,6 +39,8 @@ android {
 }
 
 dependencies {
+    implementation("androidx.annotation:annotation:1.8.2")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

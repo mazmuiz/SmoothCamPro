@@ -31,10 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-const val LINK_TIKTOK =
-    "https://www.tiktok.com/@adnan.120hz?_r=1&_t=ZS-9AElXliY2Me"
-const val LINK_WEBSITE = "https://adnan120hz.vercel.app"
-const val LINK_GITHUB = "https://github.com/adnan120hz"
+const val LINK_TIKTOK = "https://www.tiktok.com/@izy.story"
+const val LINK_TELEGRAM = "https://t.me/IzyStory_Dev"
 
 /**
  * First-run introduction (shown once, re-openable from Settings):
@@ -102,7 +100,7 @@ fun OnboardingScreen(onStart: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Adnan.120hz",
+                "IzyStory",
                 color = IosYellow,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
@@ -110,9 +108,8 @@ fun OnboardingScreen(onStart: () -> Unit) {
             Spacer(Modifier.height(20.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                IntroLinkButton("TikTok", "@adnan.120hz") { openUrl(LINK_TIKTOK) }
-                IntroLinkButton("Website", "adnan120hz.vercel.app") { openUrl(LINK_WEBSITE) }
-                IntroLinkButton("GitHub", "github.com/adnan120hz") { openUrl(LINK_GITHUB) }
+                IntroLinkButton("TikTok", "@izy.story") { openUrl(LINK_TIKTOK) }
+                IntroLinkButton("Telegram", "@IzyStory_Dev") { openUrl(LINK_TELEGRAM) }
             }
 
             Spacer(Modifier.weight(1f))

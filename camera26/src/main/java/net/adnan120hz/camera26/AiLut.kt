@@ -34,7 +34,6 @@ private val MODELS = listOf(
     Ai("Perbesar 2x (ABPN)", "sr_abpn_x2_quant", 128, "sr", 2),
     Ai("Blur latar orang (DeepLab)", "segmentation_2", 257, "deeplab"),
     Ai("Blur latar objek (U2Net)", "u2net", 320, "mask"),
-    Ai("Blur latar kedalaman (Depth)", "depth_model", 256, "depth"),
     Ai("Kenali objek (EfficientNet)", "efficientnet_lite0_uint8", 224, "class")
 )
 
@@ -181,6 +180,7 @@ object AiLut {
     private fun upscale(tf: Interpreter, m: Ai, src: Bitmap): Bitmap {
         val s = m.size; val k = m.scale
         val cap = if (k == 4) 768 else 1536
+        if (maxOf(src.width, src.height) > cap) return src // jangan kecilkan foto yang sudah besar
         val f = minOf(1f, cap.toFloat() / maxOf(src.width, src.height))
         val input = Bitmap.createScaledBitmap(src, (src.width * f).toInt(), (src.height * f).toInt(), true)
         val out = Bitmap.createBitmap(input.width * k, input.height * k, Bitmap.Config.ARGB_8888)
@@ -238,8 +238,10 @@ object AiLut {
         val (n, d) = parse(file.readText())
         val w = src.width
         val out = Bitmap.createBitmap(w, src.height, Bitmap.Config.ARGB_8888)
+        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+        (0 until cores).map { t -> kotlin.concurrent.thread {
         val row = IntArray(w); val c = FloatArray(3)
-        for (y in 0 until src.height) {
+        for (y in t until src.height step cores) {
             src.getPixels(row, 0, w, 0, y, w, 1)
             for (x in 0 until w) {
                 val p = row[x]
@@ -260,6 +262,7 @@ object AiLut {
             }
             out.setPixels(row, 0, w, 0, y, w, 1)
         }
+        } }.forEach { it.join() }
         return out
     }
 }

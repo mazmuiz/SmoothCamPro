@@ -19,6 +19,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -1573,6 +1574,25 @@ private fun CameraScreenContent() {
         Controls26(state, actions)
 
         // In-app Settings & Info (credits / license / developer).
+        Box(Modifier.fillMaxSize()) {
+            androidx.compose.material3.Text(
+                "Galeri", color = Color.White,
+                modifier = Modifier.align(Alignment.CenterStart).padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable { showGallery = true }.padding(10.dp)
+            )
+        }
+
+        Box(Modifier.fillMaxSize()) {
+            androidx.compose.material3.Text(
+                "Pro", color = Color.White,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable { context.startActivity(Intent(context, ProActivity::class.java)) }
+                    .padding(10.dp)
+            )
+        }
+
         if (state.settingsOpen) {
             CameraSettingsScreen(state, onBack = { state.settingsOpen = false })
         }

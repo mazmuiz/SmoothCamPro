@@ -130,26 +130,22 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
             SettingsCardBox {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(
-                        "Developer Adnan.120hz",
+                        "Developer IzyStory",
                         color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Dirancang & dibangun oleh Adnan.120hz.",
+                        "Dikembangkan oleh IzyStory.",
                         color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp
                     )
                 }
                 SettingsDivider()
-                SettingsLinkRow("GitHub", "github.com/adnan120hz") {
-                    openUrl("https://github.com/adnan120hz")
+                SettingsLinkRow("Telegram", "@IzyStory_Dev") {
+                    openUrl("https://t.me/IzyStory_Dev")
                 }
                 SettingsDivider()
-                SettingsLinkRow("Website", "adnan120hz.vercel.app") {
-                    openUrl("https://adnan120hz.vercel.app")
-                }
-                SettingsDivider()
-                SettingsLinkRow("TikTok", "@adnan.120hz") {
-                    openUrl("https://www.tiktok.com/@adnan.120hz?_r=1&_t=ZS-9AElXliY2Me")
+                SettingsLinkRow("TikTok", "@izy.story") {
+                    openUrl("https://www.tiktok.com/@izy.story")
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -159,7 +155,7 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
             SettingsCardBox {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(
-                        "© Adnan.120hz. Seluruh ikon dan elemen antarmuka dalam aplikasi ini " +
+                        "Basis asli © Adnan.120hz. Seluruh ikon dan elemen antarmuka dalam aplikasi ini " +
                             "digambar ulang dari nol — bukan aset Apple. iOS dan iPhone adalah " +
                             "merek dagang Apple Inc.; aplikasi ini adalah karya independen dan " +
                             "tidak berafiliasi maupun didukung oleh Apple.",
@@ -167,7 +163,7 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Komponen open-source yang digunakan: AndroidX CameraX, Jetpack " +
+                        "Aplikasi ini berlisensi GPL v3 atau lebih baru. Kontrol kamera mode Pro dari Open Camera (© Mark Harman). Komponen open-source yang digunakan: AndroidX CameraX, Jetpack " +
                             "Compose dan Kotlin (Apache License 2.0), serta ML Kit Selfie " +
                             "Segmentation (Google). Lisensi masing-masing komponen berlaku " +
                             "untuk bagiannya.",
@@ -214,7 +210,7 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
                     }
                 }
                 SettingsDivider()
-                SettingsLinkRow("Perkenalan Developer", "Adnan.120hz") {
+                SettingsLinkRow("Perkenalan Developer", "IzyStory") {
                     state.settingsOpen = false
                     state.onboardingVisible = true
                 }

@@ -363,9 +363,11 @@ class CameraController(private val context: Context) {
                 .setAspectRatioStrategy(
                     AspectRatioStrategy(ratio, AspectRatioStrategy.FALLBACK_RULE_AUTO)
                 )
+                .setResolutionStrategy(androidx.camera.core.resolutionselector.ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                 .build()
             val ic = ImageCapture.Builder()
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setJpegQuality(100)
                 .setResolutionSelector(resSelector)
                 .build()
 
@@ -632,7 +634,7 @@ class CameraController(private val context: Context) {
                             val (edited, aiNote) = AiLut.apply(context, configured)
                             val finalBmp = if (squareCrop) cropBitmapToSquare(edited) else edited
                             val baos = ByteArrayOutputStream()
-                            finalBmp.compress(Bitmap.CompressFormat.JPEG, 95, baos)
+                            finalBmp.compress(Bitmap.CompressFormat.JPEG, 97, baos)
                             val uri = saveJpeg(baos.toByteArray())
                             if (uri != null) {
                                 onSaved(uri)
@@ -667,6 +669,8 @@ class CameraController(private val context: Context) {
                 }
         }
         if (AiLut.hdr(context)) {
+            if (hdrBusy) return onNotice("Tahan sebentar, HDR sedang memotret")
+            hdrBusy = true
             captureHdr { bmp -> if (bmp == null) onError("Gagal mengambil foto HDR") else process(bmp) }
             return
         }
@@ -708,6 +712,9 @@ class CameraController(private val context: Context) {
     }
 
     /** HDR Ultra: foto gelap, normal, terang lalu digabung. */
+    private var hdrBusy = false
+    private val decodeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun captureHdr(onResult: (Bitmap?) -> Unit) {
         val state = readExposureState()
         val start = state?.first ?: 0
@@ -721,6 +728,7 @@ class CameraController(private val context: Context) {
         fun next(i: Int) {
             if (i == indexes.size) {
                 setExposure(start)
+                hdrBusy = false
                 processingExecutor.execute {
                     val out = try { Hdr.fuse(shots) } catch (e: Throwable) { shots.getOrNull(1) }
                     onResult(out)
@@ -729,32 +737,32 @@ class CameraController(private val context: Context) {
             }
             setExposure(indexes[i])
             handler.postDelayed({
-                captureBitmap { bmp ->
-                    if (bmp == null) { setExposure(start); onResult(null) }
-                    else { shots.add(Hdr.limit(bmp)); next(i + 1) }
+                captureBitmap({ Hdr.limit(it) }) { bmp ->
+                    if (bmp == null) { setExposure(start); hdrBusy = false; onResult(null) }
+                    else { shots.add(bmp); next(i + 1) }
                 }
-            }, 350)
+            }, 150)
         }
         next(0)
     }
 
     /** Capture one still as a rotated Bitmap (time-lapse frame source). */
-    fun captureBitmap(onResult: (Bitmap?) -> Unit) {
+    fun captureBitmap(transform: (Bitmap) -> Bitmap = { it }, onResult: (Bitmap?) -> Unit) {
         val ic = imageCapture ?: run { onResult(null); return }
         try {
-            ic.takePicture(mainExecutor, object : ImageCapture.OnImageCapturedCallback() {
+            ic.takePicture(decodeExecutor, object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
                     val bmp = try {
-                        imageProxyToBitmap(image)
+                        transform(imageProxyToBitmap(image)!!)
                     } catch (e: Throwable) {
                         null
                     }
                     try { image.close() } catch (_: Throwable) { }
-                    onResult(bmp)
+                    mainExecutor.execute { onResult(bmp) }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
-                    onResult(null)
+                    mainExecutor.execute { onResult(null) }
                 }
             })
         } catch (e: Throwable) {
