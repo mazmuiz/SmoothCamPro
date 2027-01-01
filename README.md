@@ -194,3 +194,8 @@ original redraws; no Apple assets are used.
 ## NexaCam V2 image pipeline
 
 See `NEXACAM_V2_IMAGE_PIPELINE.md` for the HDR fusion safeguards, AI low-light selection, portrait mask refinement, OPPO A7 performance policy, and validation limitations.
+
+
+## NexaCam V3 background AI update
+
+See `NEXACAM_V3_BACKGROUND_AI_UPDATE.md` for the added post-capture smart detail finishing and the capabilities already present in the camera source.

@@ -659,7 +659,10 @@ class CameraController(private val context: Context) {
                                 sunlightBalanced
                             }
                             val (edited, aiNote) = AiLut.apply(context, configured)
-                            val finalBmp = if (squareCrop) cropBitmapToSquare(edited) else edited
+                            // Lightweight detail finishing runs on the existing single-thread
+                            // post-capture executor, never on the live camera preview thread.
+                            val sharpened = NexaSmartFinish.apply(context, edited)
+                            val finalBmp = if (squareCrop) cropBitmapToSquare(sharpened) else sharpened
                             val baos = ByteArrayOutputStream()
                             finalBmp.compress(Bitmap.CompressFormat.JPEG, 97, baos)
                             val uri = saveJpeg(baos.toByteArray())
