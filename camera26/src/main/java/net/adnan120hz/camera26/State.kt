@@ -24,7 +24,7 @@ enum class FlashSetting { OFF, AUTO, ON }
 
 enum class PhotoAspect { RATIO_4_3, RATIO_16_9, SQUARE }
 
-enum class SheetKind { NONE, GRID, FLASH, EXPOSURE, TIMER, ASPECT, RESOLUTION, FILTER, STYLES, APERTURE, ACTION, CONFIG, AI_MODELS, HDR_SHEET, BLINK }
+enum class SheetKind { NONE, GRID, FLASH, EXPOSURE, TIMER, ASPECT, RESOLUTION, FILTER, STYLES, APERTURE, ACTION, CONFIG, AI_MODELS, HDR_SHEET, BLINK, LUT_PANEL }
 
 data class VideoResOption(val label: String, val qualityName: String)
 

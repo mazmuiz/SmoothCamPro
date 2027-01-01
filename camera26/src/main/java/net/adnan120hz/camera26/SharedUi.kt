@@ -1089,10 +1089,7 @@ fun IosAdjustBar(kind: SheetKind, state: CameraState, actions: CameraActions) {
                 else -> Unit
             }
         }
-        if (kind == SheetKind.FILTER) {
-            Spacer(Modifier.height(6.dp))
-            LutImportRow()
-        }
+
     }
 }
 

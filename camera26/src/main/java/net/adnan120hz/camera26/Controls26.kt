@@ -46,6 +46,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
@@ -1012,7 +1015,7 @@ private fun Sheet26(state: CameraState, actions: CameraActions, modifier: Modifi
             ) { kind ->
                 when (kind) {
                     SheetKind.GRID -> SheetGrid26(state, actions)
-                    SheetKind.AI_MODELS, SheetKind.HDR_SHEET, SheetKind.BLINK -> {
+                    SheetKind.AI_MODELS, SheetKind.HDR_SHEET, SheetKind.BLINK, SheetKind.LUT_PANEL -> {
                         Column {
                             Text(
                                 "‹  Kontrol",
@@ -1026,6 +1029,7 @@ private fun Sheet26(state: CameraState, actions: CameraActions, modifier: Modifi
                                 when (kind) {
                                     SheetKind.AI_MODELS -> AiModelsSheet()
                                     SheetKind.HDR_SHEET -> HdrSheet()
+                                    SheetKind.LUT_PANEL -> LutImportRow()
                                     else -> BlinkSheet()
                                 }
                             }
@@ -1157,6 +1161,8 @@ private fun SheetGrid26(state: CameraState, actions: CameraActions) {
     // on the left, Grid label on the right, under a divider — collided
     // with the FLASH/ACTION tiles on the narrow beta device. There is no
     // header/footer row left to collide with anything.
+    items += SheetItem("IMPORT LUT", false,
+        { actions.onOpenSheet(SheetKind.LUT_PANEL) }) { c -> Text("LUT", color = c, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
     items += SheetItem("HDR", AiLut.hdr(LocalContext.current),
         { actions.onOpenSheet(SheetKind.HDR_SHEET) }) { c -> Text("HDR", color = c, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
     items += SheetItem("AI MODELS", AiLut.selected(LocalContext.current).isNotEmpty(),
