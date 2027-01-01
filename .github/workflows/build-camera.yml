@@ -30,13 +30,19 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Build Kamera iOS debug APK
+      - name: Make Gradle Wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Validate Gradle Wrapper
+        run: test -x ./gradlew
+
+      - name: Build NexaCam debug APK
         run: ./gradlew :camera26:assembleDebug --stacktrace
 
       - name: Rename APK
-        run: mv camera26/build/outputs/apk/debug/camera26-debug.apk Kamera-iOS.apk
+        run: mv camera26/build/outputs/apk/debug/camera26-debug.apk NexaCam.apk
 
       - name: Upload ke Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "kamera-${{ github.run_number }}-${{ github.run_attempt }}" Kamera-iOS.apk --title "Kamera ${{ github.run_number }}" --target "$GITHUB_SHA"
+        run: gh release create "kamera-${{ github.run_number }}-${{ github.run_attempt }}" NexaCam.apk --title "Kamera ${{ github.run_number }}" --target "$GITHUB_SHA"

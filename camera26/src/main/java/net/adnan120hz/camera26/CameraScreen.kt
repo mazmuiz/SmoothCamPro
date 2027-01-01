@@ -298,13 +298,15 @@ private fun CameraScreenContent() {
         ) state.activeGradeMatrix() else null
         // CONFIG (the app's own quality settings) applies to PHOTO captures.
         val photoConfig = if (state.mode == CamMode.PHOTO) state.photoConfig() else null
+        if (state.isSavingPhoto) return
+        state.isSavingPhoto = true
         controller.takePhoto(
             squareCrop = state.aspect == PhotoAspect.SQUARE,
             gradeMatrix = gradeMatrix,
             portraitStrength = portraitStrength,
             photoConfig = photoConfig,
-            onSaved = { refreshThumb() },
-            onError = { msg -> state.toast = msg },
+            onSaved = { state.isSavingPhoto = false; refreshThumb() },
+            onError = { msg -> state.isSavingPhoto = false; state.toast = msg },
             onNotice = { msg -> state.toast = msg }
         )
     }
@@ -315,8 +317,10 @@ private fun CameraScreenContent() {
             return
         }
         try {
+            state.isFinalizingVideo = false
             controller.startRecording(state.micGranted) { uri, ok ->
                 state.isRecording = false
+                state.isFinalizingVideo = false
                 state.quickTake = false
                 if (ok && uri != null) {
                     refreshThumb()
@@ -327,11 +331,13 @@ private fun CameraScreenContent() {
             state.isRecording = true
             state.recordSeconds = 0
         } catch (e: Throwable) {
+            state.isFinalizingVideo = false
             state.toast = "Gagal memulai rekaman"
         }
     }
 
     fun stopRecording() {
+        state.isFinalizingVideo = true
         controller.stopRecording()
         state.isRecording = false
     }
@@ -1520,6 +1526,31 @@ private fun CameraScreenContent() {
                     .scale(focusScale.value)
             ) {
                 FocusReticle(state, Modifier.fillMaxSize())
+            }
+        }
+
+        // Save/finalize feedback: visible over the live preview while work is in progress.
+        if (state.isSavingPhoto || state.isFinalizingVideo) {
+            Row(
+                Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .padding(horizontal = 18.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(21.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (state.isSavingPhoto) "Menyimpan foto…" else "Menyimpan video…",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
 

@@ -73,13 +73,13 @@ object GlassMark {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 3.6f * u
+            textSize = 2.55f * u
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setShadowLayer(u * 0.5f, 0f, u * 0.2f, 0x66000000)
         }
-        val label = "Shot by IzyStory"
-        val w = (text.measureText(label) + 7 * u).toInt()
-        val h = (8 * u).toInt()
+        val label = "NexaCam"
+        val w = (text.measureText(label) + 5 * u).toInt()
+        val h = (6 * u).toInt()
         val left = (4 * u).toInt()
         val top = bmp.height - h - left
         val box = RectF(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
@@ -100,6 +100,6 @@ object GlassMark {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = u * 0.25f
         canvas.drawPath(path, paint)
-        canvas.drawText(label, box.left + 3.5f * u, box.centerY() - (text.ascent() + text.descent()) / 2, text)
+        canvas.drawText(label, box.left + 2.5f * u, box.centerY() - (text.ascent() + text.descent()) / 2, text)
     }
 }

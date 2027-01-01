@@ -39,6 +39,8 @@ class CameraState(context: Context) {
     }
 
     var mode by mutableStateOf(CamMode.PHOTO)
+    var isSavingPhoto by mutableStateOf(false)
+    var isFinalizingVideo by mutableStateOf(false)
     var facingFront by mutableStateOf(false)
 
     var flash by mutableStateOf(
