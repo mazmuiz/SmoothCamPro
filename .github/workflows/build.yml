@@ -1,0 +1,62 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: lumen-models-${{ hashFiles('tools/export_models.py') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Export FFDNet + Real-ESRGAN + portrait segmentation
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.0 torchvision==0.22.0
+          pip install onnx onnxruntime numpy
+          python tools/export_models.py --out models
+      - run: |
+          mkdir -p android/app/src/main/assets/models
+          cp models/*.onnx android/app/src/main/assets/models/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Keep the same signing key between builds (updates install over the old app)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lumen-android-debug-keystore-v1
+      - name: SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;27.3.13750724" "cmake;3.22.1" > /dev/null
+      - name: Build release APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease 2>&1 | tee gradle.log
+      - name: Report build errors
+        if: failure()
+        run: python3 .github/report_errors.py android/gradle.log
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/*.apk "dist/IzyStory-Camera-1.0.${GITHUB_RUN_NUMBER}.apk"
+          ls -la dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${GITHUB_RUN_NUMBER}" dist/*.apk --target "$GITHUB_SHA" --title "IzyStory Camera 1.0.${GITHUB_RUN_NUMBER}"
