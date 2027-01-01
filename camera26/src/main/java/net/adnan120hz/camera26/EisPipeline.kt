@@ -855,6 +855,13 @@ class EisPipeline(private val context: Context) {
     }
 
     private fun saveVideoToMediaStore(file: File): Uri? {
+        val id = SaveNotice.start(context, true)
+        val uri = writeVideo(file)
+        SaveNotice.done(context, id, uri, true)
+        return uri
+    }
+
+    private fun writeVideo(file: File): Uri? {
         return try {
             val resolver = context.contentResolver
             val name = "VID_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".mp4"

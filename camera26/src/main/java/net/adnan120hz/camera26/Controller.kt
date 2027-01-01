@@ -365,7 +365,7 @@ class CameraController(private val context: Context) {
                 )
                 .setResolutionStrategy(androidx.camera.core.resolutionselector.ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                 .build()
-            val ic = ImageCapture.Builder()
+            val ic = ImageCapture.Builder().also { sharpen(it) }
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setJpegQuality(100)
                 .setResolutionSelector(resSelector)
@@ -606,6 +606,16 @@ class CameraController(private val context: Context) {
         } catch (e: Throwable) { /* ignore */ }
     }
 
+    /** Minta ISP memakai pengurang noise, penajam tepi, dan stabilisasi lensa terbaiknya. */
+    @androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
+    private fun sharpen(builder: ImageCapture.Builder) {
+        androidx.camera.camera2.interop.Camera2Interop.Extender(builder)
+            .setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON)
+    }
+
     // ------------------------------------------------------------- capture
 
     fun takePhoto(
@@ -684,8 +694,10 @@ class CameraController(private val context: Context) {
                         val buffer = image.planes[0].buffer
                         val bytes = ByteArray(buffer.remaining()).also { buffer.get(it) }
                         image.close()
-                        val uri = saveJpeg(bytes)
-                        if (uri != null) onSaved(uri) else onError("Gagal menyimpan foto")
+                        processingExecutor.execute {
+                            val uri = saveJpeg(bytes)
+                            if (uri != null) onSaved(uri) else onError("Gagal menyimpan foto")
+                        }
                     } catch (e: Throwable) {
                         try { image.close() } catch (_: Throwable) { }
                         onError("Gagal memproses foto")
@@ -803,8 +815,17 @@ class CameraController(private val context: Context) {
 
     private fun saveJpeg(
         bytes: ByteArray,
-        name: String = "IMG_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
+        name: String = "IMG_" + SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date()) + ".jpg"
     ): Uri? {
+        val id = SaveNotice.start(context)
+        // Foto live punya video di dalam file, jadi tidak diolah ulang.
+        val data = if (name.endsWith("_MP.jpg")) bytes else GlassMark.apply(bytes)
+        val uri = try { writeJpeg(data, name) } catch (e: Throwable) { null }
+        SaveNotice.done(context, id, uri)
+        return uri
+    }
+
+    private fun writeJpeg(bytes: ByteArray, name: String): Uri? {
         val resolver = context.contentResolver
         // Android 9 ke bawah: tulis file ke DCIM lalu daftarkan ke galeri.
         if (android.os.Build.VERSION.SDK_INT < 29) {
@@ -856,9 +877,12 @@ class CameraController(private val context: Context) {
 
         var pending = vc.output.prepareRecording(context, output)
         if (withAudio) pending = pending.withAudioEnabled()
+        var noticeId = 0
         recording = pending.start(mainExecutor) { event ->
             if (event is VideoRecordEvent.Finalize) {
                 val ok = !event.hasError()
+                noticeId = SaveNotice.start(context, true)
+                SaveNotice.done(context, noticeId, if (ok) event.outputResults.outputUri else null, true)
                 recording = null
                 onFinalize(if (ok) event.outputResults.outputUri else null, ok)
             }

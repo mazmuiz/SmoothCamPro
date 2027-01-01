@@ -40,7 +40,7 @@ private val MODELS = listOf(
 object AiLut {
     const val NO_SUPPORT = "Perangkat tidak mendukung AI ini"
     fun prefs(c: Context) = c.getSharedPreferences("ai_lut", Context.MODE_PRIVATE)
-    fun lutDir(c: Context) = File(c.filesDir, "luts").apply { mkdirs() }
+    fun lutDir(c: Context) = File(c.filesDir, "luts").apply { mkdirs(); FilterGrade.install(this) }
     fun selected(c: Context): Set<String> = prefs(c).getStringSet("ais", null)?.toSet() ?: emptySet()
     fun hdr(c: Context) = prefs(c).getBoolean("hdr", false)
     fun active(c: Context) = selected(c).isNotEmpty() || prefs(c).getString("lut", null) != null

@@ -167,20 +167,27 @@ class ProActivity : Activity(), TextureView.SurfaceTextureListener {
         }) { busy = false; toast("Gagal memotret") }
     }
 
-    private fun save(data: ByteArray) {
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "IMG_" + System.currentTimeMillis() + ".jpg")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "DCIM/Camera")
+    private fun save(raw: ByteArray) {
+        val app = applicationContext
+        kotlin.concurrent.thread {
+            val id = SaveNotice.start(app)
+            var saved: android.net.Uri? = null
+            try {
+                val data = GlassMark.apply(raw)
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, "IMG_" + System.currentTimeMillis() + ".jpg")
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "DCIM/Camera")
+                    }
+                }
+                val uri = app.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+                app.contentResolver.openOutputStream(uri)!!.use { it.write(data) }
+                saved = uri
+            } catch (e: Throwable) {
+                toast("Gagal menyimpan foto")
             }
-        }
-        try {
-            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-            contentResolver.openOutputStream(uri)!!.use { it.write(data) }
-            toast("Foto tersimpan")
-        } catch (e: Throwable) {
-            toast("Gagal menyimpan foto")
+            SaveNotice.done(app, id, saved)
         }
     }
 }

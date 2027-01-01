@@ -234,6 +234,15 @@ private fun CameraScreenContent() {
     var lastZoomStopIdx by remember { mutableStateOf(-1) }
     var showGallery by remember { mutableStateOf(false) }
 
+    val noticeLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            noticeLauncher.launch("android.permission.POST_NOTIFICATIONS")
+        }
+    }
+
     // Android 9 ke bawah perlu izin penyimpanan agar foto masuk galeri.
     val storageLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
