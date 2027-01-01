@@ -1582,24 +1582,27 @@ private fun CameraScreenContent() {
         // Controls (single iOS 26 UI).
         Controls26(state, actions)
 
-        // In-app Settings & Info (credits / license / developer).
+        // Gallery shortcut: lower-left, clear of the top camera controls.
         Box(Modifier.fillMaxSize()) {
-            androidx.compose.material3.Text(
-                "Galeri", color = Color.White,
-                modifier = Modifier.align(Alignment.CenterStart).padding(8.dp)
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    .clickable { showGallery = true }.padding(10.dp)
-            )
-        }
-
-        Box(Modifier.fillMaxSize()) {
-            androidx.compose.material3.Text(
-                "Pro", color = Color.White,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(8.dp)
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    .clickable { context.startActivity(Intent(context, ProActivity::class.java)) }
-                    .padding(10.dp)
-            )
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 116.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .clickable { showGallery = true }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("▣", color = Color.White, fontSize = 19.sp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Galeri",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
         if (state.settingsOpen) {

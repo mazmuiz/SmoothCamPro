@@ -634,10 +634,18 @@ class CameraController(private val context: Context) {
                         try {
                             // CONFIG (the app's own quality settings) is
                             // applied for real, after any colour grade.
-                            val configured = if (
-                                photoConfig != null && !photoConfig.isNeutral
-                            ) {
-                                PhotoConfigProcessor.apply(processed, photoConfig)
+                            // Natural baseline tuning is applied when the user has
+                            // not selected a manual preset: restrained detail, colour
+                            // and tonal lift without an aggressive HDR/cartoon look.
+                            val effectiveConfig = photoConfig ?: PhotoConfig(
+                                sharpness = 0.12f,
+                                saturation = 1.035f,
+                                contrast = 1.025f,
+                                gamma = 1.015f,
+                                denoise = 0.06f
+                            )
+                            val configured = if (!effectiveConfig.isNeutral) {
+                                PhotoConfigProcessor.apply(processed, effectiveConfig)
                             } else {
                                 processed
                             }
@@ -686,8 +694,9 @@ class CameraController(private val context: Context) {
         }
         ic.takePicture(mainExecutor, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
-                val needsBitmap = squareCrop || gradeMatrix != null || portraitStrength != null ||
-                    (photoConfig != null && !photoConfig.isNeutral) || AiLut.active(context)
+                // Every still photo passes through the restrained natural
+                // finishing stage above, so avoid the untouched-JPEG fast path.
+                val needsBitmap = true
                 if (!needsBitmap) {
                     // Fast path: save the captured JPEG untouched.
                     try {
