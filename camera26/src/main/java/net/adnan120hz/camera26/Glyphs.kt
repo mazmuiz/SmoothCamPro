@@ -43,7 +43,7 @@ val GlassBackdropBrush = Brush.verticalGradient(
     listOf(Color(0xFF101722), Color(0xFF080B12), Color(0xFF05070B))
 )
 val GlassPanelBrush = Brush.verticalGradient(
-    listOf(Color(0x4DFFFFFF), Color(0x2EFFFFFF), Color(0x40FFFFFF))
+    listOf(Color(0xA6000000), Color(0x8C000000), Color(0xB3000000))
 )
 val GlassPillBrush = Brush.verticalGradient(
     listOf(Color(0x59FFFFFF), Color(0x26FFFFFF), Color(0x3DFFFFFF))

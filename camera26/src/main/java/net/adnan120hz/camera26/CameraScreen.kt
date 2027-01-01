@@ -283,8 +283,11 @@ private fun CameraScreenContent() {
     fun doCapture() {
         // iOS-style capture blink: a fast black flash, not a white one.
         scope.launch {
-            captureFlash.snapTo(0.85f)
-            captureFlash.animateTo(0f, tween(200))
+            // Kedip 1x atau 2x, sesuai pengaturan.
+            repeat(AiLut.blinks(context).coerceIn(1, 2)) {
+                captureFlash.snapTo(0.85f)
+                captureFlash.animateTo(0f, tween(if (AiLut.blinks(context) == 2) 120 else 200))
+            }
         }
         // Portrait without an OEM BOKEH extension runs the real segmentation
         // pipeline; the ƒ slider controls its blur strength.

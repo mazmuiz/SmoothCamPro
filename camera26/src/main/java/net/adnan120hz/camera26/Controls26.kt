@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1011,6 +1012,25 @@ private fun Sheet26(state: CameraState, actions: CameraActions, modifier: Modifi
             ) { kind ->
                 when (kind) {
                     SheetKind.GRID -> SheetGrid26(state, actions)
+                    SheetKind.AI_MODELS, SheetKind.HDR_SHEET, SheetKind.BLINK -> {
+                        Column {
+                            Text(
+                                "‹  Kontrol",
+                                color = Color.White.copy(alpha = 0.65f),
+                                fontSize = 13.sp,
+                                modifier = Modifier
+                                    .clickable { actions.onOpenSheet(SheetKind.GRID) }
+                                    .padding(horizontal = 22.dp, vertical = 2.dp)
+                            )
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                when (kind) {
+                                    SheetKind.AI_MODELS -> AiModelsSheet()
+                                    SheetKind.HDR_SHEET -> HdrSheet()
+                                    else -> BlinkSheet()
+                                }
+                            }
+                        }
+                    }
                     SheetKind.STYLES, SheetKind.FILTER, SheetKind.EXPOSURE ->
                         IosAdjustBar(kind, state, actions)
                     SheetKind.FLASH, SheetKind.TIMER, SheetKind.ASPECT,
@@ -1137,11 +1157,14 @@ private fun SheetGrid26(state: CameraState, actions: CameraActions) {
     // on the left, Grid label on the right, under a divider — collided
     // with the FLASH/ACTION tiles on the narrow beta device. There is no
     // header/footer row left to collide with anything.
-    items += SheetItem("PENGATURAN", false,
-        {
-            actions.onCloseSheet()
-            state.settingsOpen = true
-        }) { c -> GearGlyph(c, Modifier.size(28.dp)) }
+    items += SheetItem("HDR", AiLut.hdr(LocalContext.current),
+        { actions.onOpenSheet(SheetKind.HDR_SHEET) }) { c -> Text("HDR", color = c, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+    items += SheetItem("AI MODELS", AiLut.selected(LocalContext.current).isNotEmpty(),
+        { actions.onOpenSheet(SheetKind.AI_MODELS) }) { c -> Text("AI", color = c, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+    items += SheetItem("KILATAN", false,
+        { actions.onOpenSheet(SheetKind.BLINK) }) { c -> Text("\u26A1", color = c, fontSize = 18.sp) }
+    items += SheetItem("INFO", false,
+        { actions.onCloseSheet(); state.settingsOpen = true }) { c -> GearGlyph(c, Modifier.size(28.dp)) }
     items += SheetItem("GRID", state.gridOn,
         { actions.onToggleGrid() }) { c -> GridGlyph(c, Modifier.size(28.dp)) }
 

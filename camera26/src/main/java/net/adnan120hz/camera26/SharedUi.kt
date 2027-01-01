@@ -1046,7 +1046,6 @@ fun IosAdjustBar(kind: SheetKind, state: CameraState, actions: CameraActions) {
                                 }
                             )
                         }
-                        LutImportRow()
                     }
                 }
                 SheetKind.EXPOSURE -> {
@@ -1089,6 +1088,10 @@ fun IosAdjustBar(kind: SheetKind, state: CameraState, actions: CameraActions) {
                 }
                 else -> Unit
             }
+        }
+        if (kind == SheetKind.FILTER) {
+            Spacer(Modifier.height(6.dp))
+            LutImportRow()
         }
     }
 }
@@ -1176,10 +1179,21 @@ fun LutImportRow() {
         ) {
             Text("+ Impor LUT (.cube)", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-        if (luts.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp))
+        if (true) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Tanpa LUT",
+                    color = if (active == null) Color.Black else Color.White,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active == null) IosBlue else Color.White.copy(alpha = 0.12f))
+                        .border(1.dp, GlassRim, RoundedCornerShape(50))
+                        .clickable { active = null; AiLut.prefs(c).edit().remove("lut").apply() }
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                )
                 luts.forEach { name ->
                     val on = active == name
                     Text(

@@ -150,7 +150,6 @@ fun CameraSettingsScreen(state: CameraState, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
 
-            AiLutSection()
             Spacer(Modifier.height(24.dp))
 
             // ------------------------------------------------ kredit

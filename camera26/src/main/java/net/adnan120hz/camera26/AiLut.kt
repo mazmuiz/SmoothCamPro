@@ -1,5 +1,10 @@
 package net.adnan120hz.camera26
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -51,6 +56,7 @@ object AiLut {
     fun selected(c: Context): Set<String> = prefs(c).getStringSet("ais", null)?.toSet() ?: emptySet()
     fun hdr(c: Context) = prefs(c).getBoolean("hdr", false)
     /** Automatic post-capture enhancement is enabled by default. */
+    fun blinks(c: Context) = prefs(c).getInt("blink", 1)
     fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
     fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
 
@@ -303,52 +309,65 @@ object AiLut {
     }
 }
 
+/** Satu baris pilihan dengan tanda centang biru di kanan (gaya iOS). */
 @Composable
-fun AiLutSection() {
+fun SheetRow(label: String, on: Boolean, click: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = if (on) 0.12f else 0.05f))
+            .clickable { click() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        if (on) Text("\u2713", color = IosBlue, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+    }
+}
+
+/** Panel HDR: satu saklar, dipanggil dari tile HDR. */
+@Composable
+fun HdrSheet() {
+    val c = LocalContext.current
+    var hdr by remember { mutableStateOf(AiLut.hdr(c)) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SheetRow("HDR Ultra (3 jepretan, tahan diam)", hdr) {
+            hdr = !hdr
+            AiLut.prefs(c).edit().putBoolean("hdr", hdr).apply()
+        }
+        Text(
+            "Saat HDR aktif, foto diambil 3 kali lalu digabung. Mode Video tidak terpengaruh.",
+            color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp
+        )
+    }
+}
+
+/** Panel kilatan rana: 1x atau 2x kedip. */
+@Composable
+fun BlinkSheet() {
+    val c = LocalContext.current
+    var blink by remember { mutableStateOf(AiLut.blinks(c)) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(1 to "Kedip 1x", 2 to "Kedip 2x").forEach { (n, label) ->
+            SheetRow(label, blink == n) {
+                blink = n
+                AiLut.prefs(c).edit().putInt("blink", n).apply()
+            }
+        }
+    }
+}
+
+/** Panel AI: daftar model yang tersedia, bisa dinyalakan satu per satu. */
+@Composable
+fun AiModelsSheet() {
     val c = LocalContext.current
     val p = AiLut.prefs(c)
     var ais by remember { mutableStateOf(AiLut.selected(c)) }
-    var hdr by remember { mutableStateOf(AiLut.hdr(c)) }
-    var autoAi by remember { mutableStateOf(AiLut.autoEnabled(c)) }
     fun saveAis(v: Set<String>) { ais = v; p.edit().putStringSet("ais", v).apply() }
-    var lut by remember { mutableStateOf(p.getString("lut", null)) }
-    var luts by remember { mutableStateOf(AiLut.lutDir(c).list().orEmpty().sorted()) }
-    fun lutLabel(fileName: String): String = fileName.removeSuffix(".cube")
-        .replace("Nexa_Leica_Inspired_", "Leica-inspired · ")
-        .replace("_", " ")
     fun toast(s: String) = Toast.makeText(c, s, Toast.LENGTH_SHORT).show()
-    fun pickLut(name: String?) { lut = name; p.edit().putString("lut", name).apply() }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val name = AiLut.import(c, uri)
-            if (name == null) toast("File LUT .cube tidak valid")
-            else { luts = AiLut.lutDir(c).list().orEmpty().sorted(); pickLut(name) }
-        }
-    }
-    @Composable
-    fun item(text: String, on: Boolean, click: () -> Unit) = Row(
-        Modifier.fillMaxWidth().clickable { click() }.padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text, color = Color.White, modifier = Modifier.weight(1f))
-        if (on) Text("\u2713", color = IosBlue, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-    }
-    Column(
-        Modifier.clip(RoundedCornerShape(18.dp)).background(GlassPanelBrush)
-            .border(1.dp, GlassRim, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 6.dp)
-    ) {
-        Text("HDR", color = Color.Gray, fontSize = 13.sp)
-        item("HDR Ultra (3 jepretan, tahan diam)", hdr) { hdr = !hdr; p.edit().putBoolean("hdr", hdr).apply() }
-        Spacer(Modifier.height(16.dp))
-        Text("AI FOTO", color = Color.Gray, fontSize = 13.sp)
-        item("AI Otomatis setelah memotret (khusus kondisi cahaya rendah)", autoAi) {
-            autoAi = !autoAi
-            p.edit().putBoolean("auto_ai", autoAi).apply()
-        }
-        Text("Model manual (opsional)", color = Color.Gray, fontSize = 12.sp)
-        item("Matikan pilihan manual", ais.isEmpty()) { saveAis(emptySet()) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SheetRow("Tanpa model manual", ais.isEmpty()) { saveAis(emptySet()) }
         MODELS.forEach { m ->
-            item(m.label, m.file in ais) {
+            SheetRow(m.label, m.file in ais) {
                 if (m.file in ais) saveAis(ais - m.file)
                 else {
                     toast("Mengecek AI…")
@@ -367,9 +386,5 @@ fun AiLutSection() {
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text("LUT", color = Color.Gray, fontSize = 13.sp)
-        item("Tanpa LUT", lut == null) { pickLut(null) }
-        luts.forEach { name -> item(lutLabel(name), lut == name) { pickLut(name) } }
     }
 }
