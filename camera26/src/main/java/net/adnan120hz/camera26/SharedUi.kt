@@ -1,5 +1,10 @@
 package net.adnan120hz.camera26
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
@@ -1028,17 +1033,20 @@ fun IosAdjustBar(kind: SheetKind, state: CameraState, actions: CameraActions) {
                     )
                 }
                 SheetKind.FILTER -> {
-                    Box(Modifier.weight(1f)) {
-                        GradeSwatches(
-                            presets = FilterPresets,
-                            selectedId = state.filterId,
-                            intensity = state.gradeIntensity,
-                            onSelect = { id ->
-                                state.filterId = id
-                                if (id != null) state.styleId = null
-                                state.persistAll()
-                            }
-                        )
+                    Column(Modifier.weight(1f)) {
+                        Box(Modifier.weight(1f)) {
+                            GradeSwatches(
+                                presets = FilterPresets,
+                                selectedId = state.filterId,
+                                intensity = state.gradeIntensity,
+                                onSelect = { id ->
+                                    state.filterId = id
+                                    if (id != null) state.styleId = null
+                                    state.persistAll()
+                                }
+                            )
+                        }
+                        LutImportRow()
                     }
                 }
                 SheetKind.EXPOSURE -> {
@@ -1137,6 +1145,59 @@ fun FocusReticle(state: CameraState, modifier: Modifier = Modifier) {
                     .background(IosYellow)
                     .padding(horizontal = 5.dp, vertical = 2.dp)
             )
+        }
+    }
+}
+
+/** Impor file .cube dan pilih LUT tersimpan, dipakai di panel FILTER. */
+@Composable
+fun LutImportRow() {
+    val c = LocalContext.current
+    var active by remember { mutableStateOf(AiLut.prefs(c).getString("lut", null)) }
+    var luts by remember { mutableStateOf(AiLut.lutDir(c).list().orEmpty().sorted()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = AiLut.import(c, uri)
+            if (name == null) Toast.makeText(c, "File LUT .cube tidak valid", Toast.LENGTH_SHORT).show()
+            else {
+                luts = AiLut.lutDir(c).list().orEmpty().sorted()
+                active = name
+                AiLut.prefs(c).edit().putString("lut", name).apply()
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                .background(GlassPillBrush).border(1.dp, GlassRim, RoundedCornerShape(50))
+                .clickable { picker.launch(arrayOf("*/*")) }
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("+ Impor LUT (.cube)", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+        if (luts.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                luts.forEach { name ->
+                    val on = active == name
+                    Text(
+                        name.removeSuffix(".cube").replace("_", " "),
+                        color = if (on) Color.Black else Color.White,
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) IosBlue else Color.White.copy(alpha = 0.12f))
+                            .border(1.dp, GlassRim, RoundedCornerShape(50))
+                            .clickable {
+                                active = name
+                                AiLut.prefs(c).edit().putString("lut", name).apply()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    )
+                }
+            }
         }
     }
 }

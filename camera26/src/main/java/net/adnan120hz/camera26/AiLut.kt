@@ -10,6 +10,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -329,7 +333,10 @@ fun AiLutSection() {
         Text(text, color = Color.White, modifier = Modifier.weight(1f))
         if (on) Text("\u2713", color = IosBlue, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
     }
-    Column {
+    Column(
+        Modifier.clip(RoundedCornerShape(18.dp)).background(GlassPanelBrush)
+            .border(1.dp, GlassRim, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
         Text("HDR", color = Color.Gray, fontSize = 13.sp)
         item("HDR Ultra (3 jepretan, tahan diam)", hdr) { hdr = !hdr; p.edit().putBoolean("hdr", hdr).apply() }
         Spacer(Modifier.height(16.dp))
@@ -364,7 +371,5 @@ fun AiLutSection() {
         Text("LUT", color = Color.Gray, fontSize = 13.sp)
         item("Tanpa LUT", lut == null) { pickLut(null) }
         luts.forEach { name -> item(lutLabel(name), lut == name) { pickLut(name) } }
-        Text("Impor LUT (.cube)", color = IosBlue,
-            modifier = Modifier.clickable { picker.launch(arrayOf("*/*")) }.padding(vertical = 10.dp))
     }
 }
