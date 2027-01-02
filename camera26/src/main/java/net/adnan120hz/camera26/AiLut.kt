@@ -45,6 +45,7 @@ private val MODELS = listOf(
     Ai("Perbesar 4x (QuickSRNet)", "quicksrnet_small", 128, "sr", 4),
     Ai("Perbesar 2x (ABPN)", "sr_abpn_x2_quant", 128, "sr", 2),
     Ai("Blur latar orang (DeepLab)", "segmentation_2", 257, "deeplab"),
+    Ai("Blur latar orang (DeepLab v3+ baru)", "deeplabv3plus_mobilenet_edgetpuv2_xs_fused_quant", 512, "deeplab_idx"),
     Ai("Blur latar objek (U2Net)", "u2net", 320, "mask"),
     Ai("Kenali objek (EfficientNet)", "efficientnet_lite0_uint8", 224, "class")
 )
@@ -143,6 +144,7 @@ object AiLut {
                 input.putFloat((g / 255f - 0.456f) / 0.224f)
                 input.putFloat((b / 255f - 0.406f) / 0.225f)
             } else for (v in intArrayOf(r, g, b)) when {
+                m.kind == "deeplab_idx" -> input.put((v - 128).toByte())
                 isByte(tf) -> input.put(v.toByte())
                 m.kind == "deeplab" -> input.putFloat(v / 127.5f - 1f)
                 else -> input.putFloat(v / 255f)
@@ -176,6 +178,9 @@ object AiLut {
                 val p = px[i]
                 map[i] = o.get(i) * 255f - (0.299f * (p shr 16 and 255) + 0.587f * (p shr 8 and 255) + 0.114f * (p and 255))
             }
+            "deeplab_idx" -> for (i in map.indices) {
+                map[i] = if (o.get(i).toInt() == 15) 1f else 0f
+            }
             "deeplab" -> for (i in map.indices) {
                 var best = 0
                 for (k in 1 until 21) if (o.get(i * 21 + k) > o.get(i * 21 + best)) best = k
@@ -190,7 +195,7 @@ object AiLut {
             }
             else -> for (i in map.indices) map[i] = o.get(i).coerceIn(0f, 1f)
         }
-        val mask = m.kind == "deeplab" || m.kind == "mask" || m.kind == "depth"
+        val mask = m.kind == "deeplab" || m.kind == "deeplab_idx" || m.kind == "mask" || m.kind == "depth"
         val blur = if (mask) Bitmap.createScaledBitmap(
             Bitmap.createScaledBitmap(src, src.width / 16, src.height / 16, true), src.width, src.height, true
         ) else null
