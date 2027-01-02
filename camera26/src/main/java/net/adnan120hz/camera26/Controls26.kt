@@ -1015,7 +1015,7 @@ private fun Sheet26(state: CameraState, actions: CameraActions, modifier: Modifi
             ) { kind ->
                 when (kind) {
                     SheetKind.GRID -> SheetGrid26(state, actions)
-                    SheetKind.AI_MODELS, SheetKind.HDR_SHEET, SheetKind.BLINK, SheetKind.LUT_PANEL -> {
+                    SheetKind.AI_MODELS, SheetKind.HDR_SHEET, SheetKind.BLINK, SheetKind.LUT_PANEL, SheetKind.LIVE_SET -> {
                         Column {
                             Text(
                                 "‹  Kontrol",
@@ -1030,6 +1030,7 @@ private fun Sheet26(state: CameraState, actions: CameraActions, modifier: Modifi
                                     SheetKind.AI_MODELS -> AiModelsSheet()
                                     SheetKind.HDR_SHEET -> HdrSheet()
                                     SheetKind.LUT_PANEL -> LutImportRow()
+                                    SheetKind.LIVE_SET -> LiveSheet(state)
                                     else -> BlinkSheet()
                                 }
                             }
@@ -1078,7 +1079,7 @@ private fun SheetGrid26(state: CameraState, actions: CameraActions) {
             // LIVE has no real implementation on this platform yet: visible
             // like the reference sheet, but honestly dimmed and unusable.
             items += SheetItem("LIVE", state.liveOn,
-                { state.liveOn = !state.liveOn }) { c -> LiveGlyph(c, Modifier.size(28.dp)) }
+                { actions.onOpenSheet(SheetKind.LIVE_SET) }) { c -> LiveGlyph(c, Modifier.size(28.dp)) }
             items += SheetItem("TIMER", state.timerSec > 0,
                 { actions.onOpenSheet(SheetKind.TIMER) }) { c -> TimerGlyph(c, Modifier.size(28.dp)) }
             items += exposureItem
@@ -1166,8 +1167,6 @@ private fun SheetGrid26(state: CameraState, actions: CameraActions) {
         { actions.onOpenSheet(SheetKind.HDR_SHEET) }) { c -> Text("HDR", color = c, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
     items += SheetItem("AI MODELS", AiLut.selected(LocalContext.current).isNotEmpty(),
         { actions.onOpenSheet(SheetKind.AI_MODELS) }) { c -> Text("AI", color = c, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
-    items += SheetItem("KILATAN", false,
-        { actions.onOpenSheet(SheetKind.BLINK) }) { c -> Text("\u26A1", color = c, fontSize = 18.sp) }
     items += SheetItem("INFO", false,
         { actions.onCloseSheet(); state.settingsOpen = true }) { c -> GearGlyph(c, Modifier.size(28.dp)) }
     items += SheetItem("GRID", state.gridOn,

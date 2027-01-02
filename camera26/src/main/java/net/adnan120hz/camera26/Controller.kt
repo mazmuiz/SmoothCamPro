@@ -161,6 +161,7 @@ class CameraController(private val context: Context) {
         val ic = imageCapture ?: return onError("Kamera belum siap")
         if (liveBusy) return onError("Foto live masih diproses")
         val shutterMs = livePhoto.beginCapture() ?: return onError("Live belum siap")
+        val halfMs = AiLut.liveHalfMs(context)
         liveBusy = true
         fun fail(message: String) {
             livePhoto.cancelCapture()
@@ -184,10 +185,10 @@ class CameraController(private val context: Context) {
                     var segment: java.io.File? = null
                     val clip = java.io.File(context.cacheDir, "live_clip.mp4")
                     try {
-                        delay(1500)
+                        delay(halfMs)
                         segment = livePhoto.finishCapture() ?: error("Video live gagal")
                         val uri = withContext(Dispatchers.IO) {
-                            val merged = buildLiveJpeg(jpeg, segment!!, clip, shutterMs)
+                            val merged = buildLiveJpeg(jpeg, segment!!, clip, shutterMs, halfMs)
                             val name = "IMG_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + "_MP.jpg"
                             saveJpeg(merged, name)
                         }
@@ -732,7 +733,6 @@ class CameraController(private val context: Context) {
                     onError("Gagal memproses foto")
                     return
                 }
-                onProgress(0.6f)
                 process(bmp)
             }
 
@@ -744,9 +744,6 @@ class CameraController(private val context: Context) {
 
     /** HDR Ultra: foto gelap, normal, terang lalu digabung. */
     private var hdrBusy = false
-
-    /** Progres 0..1 untuk lingkaran di layar saat foto diproses. */
-    var onProgress: (Float) -> Unit = {}
     private val decodeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun captureHdr(onResult: (Bitmap?) -> Unit) {
@@ -763,7 +760,6 @@ class CameraController(private val context: Context) {
             if (i == indexes.size) {
                 setExposure(start)
                 hdrBusy = false
-                onProgress(0.85f)
                 processingExecutor.execute {
                     val out = try { Hdr.fuse(shots) } catch (e: Throwable) { shots.getOrNull(1) }
                     onResult(out)
@@ -774,13 +770,9 @@ class CameraController(private val context: Context) {
             handler.postDelayed({
                 captureBitmap({ Hdr.limit(it) }) { bmp ->
                     if (bmp == null) { setExposure(start); hdrBusy = false; onResult(null) }
-                    else {
-                        shots.add(bmp)
-                        onProgress(0.2f + 0.2f * (i + 1))
-                        next(i + 1)
-                    }
+                    else { shots.add(bmp); next(i + 1) }
                 }
-            }, 100)
+            }, 150)
         }
         next(0)
     }

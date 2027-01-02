@@ -57,6 +57,9 @@ object AiLut {
     fun hdr(c: Context) = prefs(c).getBoolean("hdr", false)
     /** Automatic post-capture enhancement is enabled by default. */
     fun strength(c: Context) = prefs(c).getFloat("lut_strength", 1f)
+    fun liveHalfMs(c: Context): Long = prefs(c).getInt("live_half", 1500).toLong()
+    fun liveAudio(c: Context) = prefs(c).getBoolean("live_audio", true)
+    fun liveDefault(c: Context) = prefs(c).getBoolean("live_default", false)
     fun blinks(c: Context) = prefs(c).getInt("blink", 1)
     fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
     fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
@@ -388,6 +391,41 @@ fun AiModelsSheet() {
                         }
                     }.start()
                 }
+            }
+        }
+    }
+}
+
+/** Panel pengaturan Foto Live: nyala saat dibuka, suara, dan durasi klip. */
+@Composable
+fun LiveSheet(state: CameraState) {
+    val c = LocalContext.current
+    val p = AiLut.prefs(c)
+    var def by remember { mutableStateOf(AiLut.liveDefault(c)) }
+    var aud by remember { mutableStateOf(AiLut.liveAudio(c)) }
+    var half by remember { mutableStateOf(AiLut.liveHalfMs(c)) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SheetRow("Foto Live", state.liveOn) {
+            state.liveOn = !state.liveOn
+        }
+        SheetRow("Nyalakan saat aplikasi dibuka", def) {
+            def = !def; p.edit().putBoolean("live_default", def).apply()
+        }
+        SheetRow("Rekam suara", aud) {
+            aud = !aud; p.edit().putBoolean("live_audio", aud).apply()
+        }
+        Text("KILATAN RANA", color = Color.Gray, fontSize = 12.sp)
+        val blinkNow = remember { mutableStateOf(AiLut.blinks(c)) }
+        listOf(1 to "Kedip 1x", 2 to "Kedip 2x").forEach { (n, label) ->
+            SheetRow(label, blinkNow.value == n) {
+                blinkNow.value = n
+                p.edit().putInt("blink", n).apply()
+            }
+        }
+        Text("DURASI KLIP", color = Color.Gray, fontSize = 12.sp)
+        listOf(1000L to "2 detik", 1500L to "3 detik", 2000L to "4 detik").forEach { (ms, label) ->
+            SheetRow(label, half == ms) {
+                half = ms; p.edit().putInt("live_half", ms.toInt()).apply()
             }
         }
     }

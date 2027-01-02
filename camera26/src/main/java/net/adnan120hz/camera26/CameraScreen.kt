@@ -38,7 +38,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -200,7 +199,7 @@ private fun CameraScreenContent() {
     val context = LocalContext.current
     val lifecycleOwner = remember { context as LifecycleOwner }
     val state = remember { CameraState(context) }
-    val controller = remember { CameraController(context).also { c -> c.onProgress = { p -> state.saveProgress = p } } }
+    val controller = remember { CameraController(context) }
     val scope = rememberCoroutineScope()
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     val captureFlash = remember { Animatable(0f) }
@@ -305,11 +304,10 @@ private fun CameraScreenContent() {
         val photoConfig = if (state.mode == CamMode.PHOTO) state.photoConfig() else null
         if (state.isSavingPhoto) return
         state.isSavingPhoto = true
-        state.saveProgress = 0.05f
         if (state.liveOn && state.mode == CamMode.PHOTO) {
             controller.takeLivePhoto(
-                onSaved = { state.isSavingPhoto = false; state.saveProgress = 0f; refreshThumb() },
-                onError = { msg -> state.isSavingPhoto = false; state.saveProgress = 0f; state.toast = msg }
+                onSaved = { state.isSavingPhoto = false; refreshThumb() },
+                onError = { msg -> state.isSavingPhoto = false; state.toast = msg }
             )
             return
         }
@@ -319,8 +317,8 @@ private fun CameraScreenContent() {
             portraitStrength = portraitStrength,
             photoConfig = photoConfig,
             sunlightProtection = state.sunlightProtectionOn,
-            onSaved = { state.isSavingPhoto = false; state.saveProgress = 0f; refreshThumb() },
-            onError = { msg -> state.isSavingPhoto = false; state.saveProgress = 0f; state.toast = msg },
+            onSaved = { state.isSavingPhoto = false; refreshThumb() },
+            onError = { msg -> state.isSavingPhoto = false; state.toast = msg },
             onNotice = { msg -> state.toast = msg }
         )
     }
@@ -911,10 +909,12 @@ private fun CameraScreenContent() {
         state.facingFront, state.desiredSessionId, extMode,
         state.aspect, state.videoRes?.qualityName, state.eisActive, state.eisFailed
     ).joinToString("|")
+    LaunchedEffect(Unit) { state.liveOn = AiLut.liveDefault(context) }
+
     // Foto Live: rekaman bergulir hanya aktif di mode PHOTO saat tombol LIVE menyala.
     LaunchedEffect(state.liveOn, state.mode, state.sessionBound) {
         if (state.liveOn && state.mode == CamMode.PHOTO && state.sessionBound) {
-            if (!controller.startLive(state.micGranted)) {
+            if (!controller.startLive(state.micGranted && AiLut.liveAudio(context))) {
                 state.liveOn = false
                 state.toast = "Foto Live tidak didukung di perangkat ini"
             }
@@ -1566,19 +1566,14 @@ private fun CameraScreenContent() {
                     .padding(horizontal = 18.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val p = state.saveProgress.coerceIn(0f, 1f)
-                Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.size(26.dp)) {
-                        drawCircle(Color.White.copy(alpha = 0.25f), style = Stroke(3.dp.toPx()))
-                        drawArc(
-                            Color.White, startAngle = -90f, sweepAngle = 360f * p, useCenter = false,
-                            style = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
-                }
+                CircularProgressIndicator(
+                    modifier = Modifier.size(21.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    (if (state.isSavingPhoto) "Menyimpan foto " else "Menyimpan video ") + "${(p * 100).toInt()}%",
+                    if (state.isSavingPhoto) "Menyimpan foto…" else "Menyimpan video…",
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium

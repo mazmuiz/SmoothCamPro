@@ -24,7 +24,7 @@ enum class FlashSetting { OFF, AUTO, ON }
 
 enum class PhotoAspect { RATIO_4_3, RATIO_16_9, SQUARE }
 
-enum class SheetKind { NONE, GRID, FLASH, EXPOSURE, TIMER, ASPECT, RESOLUTION, FILTER, STYLES, APERTURE, ACTION, CONFIG, AI_MODELS, HDR_SHEET, BLINK, LUT_PANEL }
+enum class SheetKind { NONE, GRID, FLASH, EXPOSURE, TIMER, ASPECT, RESOLUTION, FILTER, STYLES, APERTURE, ACTION, CONFIG, AI_MODELS, HDR_SHEET, BLINK, LUT_PANEL, LIVE_SET }
 
 data class VideoResOption(val label: String, val qualityName: String)
 
@@ -40,7 +40,6 @@ class CameraState(context: Context) {
 
     var mode by mutableStateOf(CamMode.PHOTO)
     var isSavingPhoto by mutableStateOf(false)
-    var saveProgress by mutableStateOf(0f)
     var isFinalizingVideo by mutableStateOf(false)
     var facingFront by mutableStateOf(false)
 
