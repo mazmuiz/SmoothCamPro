@@ -385,8 +385,10 @@ class CameraController(private val context: Context) {
             } else {
                 val recorder = Recorder.Builder()
                     .setQualitySelector(
-                        QualitySelector.from(
-                            videoQuality,
+                        // Kualitas pilihan pengguna dulu; bila tidak didukung,
+                        // turun berurutan FHD -> HD -> SD (urutan dari CameraSend).
+                        QualitySelector.fromOrderedList(
+                            listOf(videoQuality, Quality.FHD, Quality.HD, Quality.SD).distinct(),
                             FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
                         )
                     )
@@ -615,9 +617,13 @@ class CameraController(private val context: Context) {
     /** Minta ISP memakai pengurang noise, penajam tepi, dan stabilisasi lensa terbaiknya. */
     @androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
     private fun sharpen(builder: ImageCapture.Builder) {
+        // Halus: pengurang noise kuat (default). Tajam: tepi dipertegas, noise sedikit lebih terlihat.
+        val tajam = AiLut.sharpTajam(context)
         androidx.camera.camera2.interop.Camera2Interop.Extender(builder)
-            .setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
-            .setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_FAST)
+            .setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE,
+                if (tajam) CaptureRequest.NOISE_REDUCTION_MODE_FAST else CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.EDGE_MODE,
+                if (tajam) CaptureRequest.EDGE_MODE_HIGH_QUALITY else CaptureRequest.EDGE_MODE_FAST)
             .setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY)
             .setCaptureRequestOption(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON)
     }
@@ -644,9 +650,8 @@ class CameraController(private val context: Context) {
                             // Natural baseline tuning is applied when the user has
                             // not selected a manual preset: restrained detail, colour
                             // and tonal lift without an aggressive HDR/cartoon look.
-                            val sunlightBalanced = if (sunlightProtection) {
-                                SunlightProcessor.apply(processed)
-                            } else processed
+                            // Otomatis: hanya aktif saat ada silau/terik matahari.
+                            val sunlightBalanced = SunlightProcessor.applyIfGlare(processed)
                             val effectiveConfig = photoConfig ?: PhotoConfig(
                                 sharpness = 0.055f,
                                 saturation = 1.025f,
@@ -733,6 +738,7 @@ class CameraController(private val context: Context) {
                     onError("Gagal memproses foto")
                     return
                 }
+                onProgress(0.6f)
                 process(bmp)
             }
 
@@ -744,6 +750,9 @@ class CameraController(private val context: Context) {
 
     /** HDR Ultra: foto gelap, normal, terang lalu digabung. */
     private var hdrBusy = false
+
+    /** Progres 0..1 untuk lingkaran di layar saat foto diproses. */
+    var onProgress: (Float) -> Unit = {}
     private val decodeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun captureHdr(onResult: (Bitmap?) -> Unit) {
@@ -760,6 +769,7 @@ class CameraController(private val context: Context) {
             if (i == indexes.size) {
                 setExposure(start)
                 hdrBusy = false
+                onProgress(0.85f)
                 processingExecutor.execute {
                     val out = try { Hdr.fuse(shots) } catch (e: Throwable) { shots.getOrNull(1) }
                     onResult(out)
@@ -770,9 +780,13 @@ class CameraController(private val context: Context) {
             handler.postDelayed({
                 captureBitmap({ Hdr.limit(it) }) { bmp ->
                     if (bmp == null) { setExposure(start); hdrBusy = false; onResult(null) }
-                    else { shots.add(bmp); next(i + 1) }
+                    else {
+                        shots.add(bmp)
+                        onProgress(0.2f + 0.2f * (i + 1))
+                        next(i + 1)
+                    }
                 }
-            }, 150)
+            }, 100)
         }
         next(0)
     }

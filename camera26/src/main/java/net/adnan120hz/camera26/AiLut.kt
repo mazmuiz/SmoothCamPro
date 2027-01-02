@@ -60,6 +60,7 @@ object AiLut {
     fun liveHalfMs(c: Context): Long = prefs(c).getInt("live_half", 1500).toLong()
     fun liveAudio(c: Context) = prefs(c).getBoolean("live_audio", true)
     fun liveDefault(c: Context) = prefs(c).getBoolean("live_default", false)
+    fun sharpTajam(c: Context) = prefs(c).getBoolean("sharp_tajam", false)
     fun blinks(c: Context) = prefs(c).getInt("blink", 1)
     fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
     fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
@@ -340,6 +341,16 @@ fun HdrSheet() {
         SheetRow("HDR Ultra (3 jepretan, tahan diam)", hdr) {
             hdr = !hdr
             AiLut.prefs(c).edit().putBoolean("hdr", hdr).apply()
+        }
+        Text("KEJERNIHAN", color = Color.Gray, fontSize = 12.sp)
+        var tajam by remember { mutableStateOf(AiLut.sharpTajam(c)) }
+        SheetRow("Halus (kurangi noise)", !tajam) {
+            tajam = false
+            AiLut.prefs(c).edit().putBoolean("sharp_tajam", false).apply()
+        }
+        SheetRow("Tajam (tepi lebih tegas)", tajam) {
+            tajam = true
+            AiLut.prefs(c).edit().putBoolean("sharp_tajam", true).apply()
         }
         Text(
             "Saat HDR aktif, foto diambil 3 kali lalu digabung. Mode Video tidak terpengaruh.",

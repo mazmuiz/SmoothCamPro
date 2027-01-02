@@ -24,35 +24,44 @@ object Hdr {
         val w = reference.width
         val h = reference.height
         require(shots.all { it.width == w && it.height == h }) { "HDR frame dimensions differ" }
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val rows = shots.map { IntArray(w) }
-        val res = IntArray(w)
-        val lum = IntArray(shots.size)
-        for (y in 0 until h) {
-            shots.forEachIndexed { i, bitmap -> bitmap.getPixels(rows[i], 0, w, 0, y, w, 1) }
-            for (x in 0 until w) {
-                for (i in rows.indices) {
-                    val p = rows[i][x]
-                    lum[i] = ((p shr 16 and 255) * 77 + (p shr 8 and 255) * 150 + (p and 255) * 29) shr 8
-                }
-                var r = 0f; var g = 0f; var b = 0f; var sum = 0f
-                for (i in rows.indices) {
-                    val p = rows[i][x]
-                    val l = lum[i].toFloat()
-                    // Prefer mid-tones while retaining some shadow/highlight contribution.
-                    val weight = 0.08f + (1f - abs(l - 128f) / 128f).let { it * it }
-                    r += (p shr 16 and 255) * weight
-                    g += (p shr 8 and 255) * weight
-                    b += (p and 255) * weight
-                    sum += weight
-                }
-                val rr = (r / sum).toInt().coerceIn(0, 255)
-                val gg = (g / sum).toInt().coerceIn(0, 255)
-                val bb = (b / sum).toInt().coerceIn(0, 255)
-                res[x] = -0x1000000 or (rr shl 16) or (gg shl 8) or bb
-            }
-            out.setPixels(res, 0, w, 0, y, w, 1)
+
+        // Bobot per tingkat kecerahan dihitung sekali, bukan per piksel.
+        val weightOf = FloatArray(256) { l ->
+            val t = 1f - abs(l - 128f) / 128f
+            0.08f + t * t
         }
-        return out
+        val out = IntArray(w * h)
+        val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+        val workers = (0 until cores).map { t ->
+            Thread {
+                val rows = shots.map { IntArray(w) }
+                var y = t
+                while (y < h) {
+                    shots.forEachIndexed { i, bitmap -> bitmap.getPixels(rows[i], 0, w, 0, y, w, 1) }
+                    val base = y * w
+                    for (x in 0 until w) {
+                        var r = 0f; var g = 0f; var b = 0f; var sum = 0f
+                        for (i in rows.indices) {
+                            val p = rows[i][x]
+                            val l = ((p shr 16 and 255) * 77 + (p shr 8 and 255) * 150 + (p and 255) * 29) shr 8
+                            val wgt = weightOf[l]
+                            r += (p shr 16 and 255) * wgt
+                            g += (p shr 8 and 255) * wgt
+                            b += (p and 255) * wgt
+                            sum += wgt
+                        }
+                        val rr = (r / sum).toInt().coerceIn(0, 255)
+                        val gg = (g / sum).toInt().coerceIn(0, 255)
+                        val bb = (b / sum).toInt().coerceIn(0, 255)
+                        out[base + x] = -0x1000000 or (rr shl 16) or (gg shl 8) or bb
+                    }
+                    y += cores
+                }
+            }.apply { start() }
+        }
+        workers.forEach { it.join() }
+        val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        result.setPixels(out, 0, w, 0, 0, w, h)
+        return result
     }
 }
