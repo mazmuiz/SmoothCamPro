@@ -659,10 +659,7 @@ class CameraController(private val context: Context) {
                                 sunlightBalanced
                             }
                             val (edited, aiNote) = AiLut.apply(context, configured)
-                            // Lightweight detail finishing runs on the existing single-thread
-                            // post-capture executor, never on the live camera preview thread.
-                            val sharpened = NexaSmartFinish.apply(context, edited)
-                            val finalBmp = if (squareCrop) cropBitmapToSquare(sharpened) else sharpened
+                            val finalBmp = if (squareCrop) cropBitmapToSquare(edited) else edited
                             val baos = ByteArrayOutputStream()
                             finalBmp.compress(Bitmap.CompressFormat.JPEG, 97, baos)
                             val uri = saveJpeg(baos.toByteArray())
@@ -735,6 +732,7 @@ class CameraController(private val context: Context) {
                     onError("Gagal memproses foto")
                     return
                 }
+                onProgress(0.6f)
                 process(bmp)
             }
 
@@ -746,6 +744,9 @@ class CameraController(private val context: Context) {
 
     /** HDR Ultra: foto gelap, normal, terang lalu digabung. */
     private var hdrBusy = false
+
+    /** Progres 0..1 untuk lingkaran di layar saat foto diproses. */
+    var onProgress: (Float) -> Unit = {}
     private val decodeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun captureHdr(onResult: (Bitmap?) -> Unit) {
@@ -762,6 +763,7 @@ class CameraController(private val context: Context) {
             if (i == indexes.size) {
                 setExposure(start)
                 hdrBusy = false
+                onProgress(0.85f)
                 processingExecutor.execute {
                     val out = try { Hdr.fuse(shots) } catch (e: Throwable) { shots.getOrNull(1) }
                     onResult(out)
@@ -772,9 +774,13 @@ class CameraController(private val context: Context) {
             handler.postDelayed({
                 captureBitmap({ Hdr.limit(it) }) { bmp ->
                     if (bmp == null) { setExposure(start); hdrBusy = false; onResult(null) }
-                    else { shots.add(bmp); next(i + 1) }
+                    else {
+                        shots.add(bmp)
+                        onProgress(0.2f + 0.2f * (i + 1))
+                        next(i + 1)
+                    }
                 }
-            }, 150)
+            }, 100)
         }
         next(0)
     }
