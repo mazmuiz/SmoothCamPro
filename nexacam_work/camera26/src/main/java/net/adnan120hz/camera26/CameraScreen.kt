@@ -284,10 +284,15 @@ private fun CameraScreenContent() {
     fun doCapture() {
         // iOS-style capture blink: a fast black flash, not a white one.
         scope.launch {
-            // Kedip 1x atau 2x, sesuai pengaturan.
-            repeat(AiLut.blinks(context).coerceIn(1, 2)) {
-                captureFlash.snapTo(0.85f)
-                captureFlash.animateTo(0f, tween(if (AiLut.blinks(context) == 2) 120 else 200))
+            // Kedip 1x atau 2x: tahan hitam, pudar, lalu jeda terang agar
+            // kedipan kedua terlihat terpisah.
+            val times = AiLut.blinks(context).coerceIn(1, 2)
+            val ms = AiLut.blinkMs(context)
+            repeat(times) { i ->
+                captureFlash.snapTo(1f)
+                delay(ms.toLong())
+                captureFlash.animateTo(0f, tween(ms))
+                if (i < times - 1) delay(ms.toLong())
             }
         }
         // Portrait without an OEM BOKEH extension runs the real segmentation

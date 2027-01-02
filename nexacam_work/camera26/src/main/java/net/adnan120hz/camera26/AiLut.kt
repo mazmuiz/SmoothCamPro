@@ -62,6 +62,8 @@ object AiLut {
     fun liveDefault(c: Context) = prefs(c).getBoolean("live_default", false)
     fun sharpTajam(c: Context) = prefs(c).getBoolean("sharp_tajam", false)
     fun blinks(c: Context) = prefs(c).getInt("blink", 1)
+    /** Lama tiap fase kedip (ms): makin kecil makin cepat. */
+    fun blinkMs(c: Context) = prefs(c).getInt("blink_ms", 80)
     fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
     fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
 
@@ -441,6 +443,20 @@ fun HdrSheet() {
     }
 }
 
+/** Pilihan kecepatan kedip, dipakai di dua panel. */
+@Composable
+private fun BlinkSpeedRows() {
+    val c = LocalContext.current
+    var ms by remember { mutableStateOf(AiLut.blinkMs(c)) }
+    Text("KECEPATAN KEDIP", color = Color.Gray, fontSize = 12.sp)
+    listOf(50 to "Cepat", 80 to "Normal", 130 to "Lambat").forEach { (v, label) ->
+        SheetRow(label, ms == v) {
+            ms = v
+            AiLut.prefs(c).edit().putInt("blink_ms", v).apply()
+        }
+    }
+}
+
 /** Panel kilatan rana: 1x atau 2x kedip. */
 @Composable
 fun BlinkSheet() {
@@ -453,6 +469,7 @@ fun BlinkSheet() {
                 AiLut.prefs(c).edit().putInt("blink", n).apply()
             }
         }
+        BlinkSpeedRows()
     }
 }
 
@@ -515,6 +532,7 @@ fun LiveSheet(state: CameraState) {
                 p.edit().putInt("blink", n).apply()
             }
         }
+        BlinkSpeedRows()
         Text("DURASI KLIP", color = Color.Gray, fontSize = 12.sp)
         listOf(1000L to "2 detik", 1500L to "3 detik", 2000L to "4 detik").forEach { (ms, label) ->
             SheetRow(label, half == ms) {
