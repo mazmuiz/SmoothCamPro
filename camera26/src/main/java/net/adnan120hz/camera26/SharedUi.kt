@@ -438,6 +438,7 @@ fun SubPanelContent(kind: SheetKind, state: CameraState, actions: CameraActions)
             SheetKind.APERTURE -> "APERTURE"
             SheetKind.ACTION -> "ACTION"
             SheetKind.CONFIG -> "CONFIG"
+            SheetKind.FOCUS -> "FOCUS"
             else -> ""
         }
         Text(title, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -514,6 +515,24 @@ fun SubPanelContent(kind: SheetKind, state: CameraState, actions: CameraActions)
             // code and are removed so nothing fake lingers in the tree.
             SheetKind.APERTURE -> {
                 ApertureSlider(state)
+            }
+            SheetKind.FOCUS -> {
+                Text("Pilih jenis fokus foto", color = Color.White.copy(alpha = 0.62f), fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OptionChip("Off", state.focusEffect == "off") { state.focusEffect = "off"; state.persistAll() }
+                    OptionChip("Center", state.focusEffect == "center") { state.focusEffect = "center"; state.persistAll() }
+                    OptionChip("AI Subject", state.focusEffect == "subject") { state.focusEffect = "subject"; state.persistAll() }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Intensitas blur  ·  ${(state.focusBlurStrength * 100).toInt()}%", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                Slider(value = state.focusBlurStrength, onValueChange = { state.focusBlurStrength = it }, onValueChangeFinished = { state.persistAll() }, valueRange = 0.1f..1f)
+                if (state.focusEffect == "center") {
+                    Text("Ukuran area tengah  ·  ${(state.focusRadius * 100).toInt()}%", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                    Slider(value = state.focusRadius, onValueChange = { state.focusRadius = it }, onValueChangeFinished = { state.persistAll() }, valueRange = 0.2f..0.8f)
+                } else if (state.focusEffect == "subject") {
+                    Text("AI Subject saat ini menggunakan segmentasi manusia ML Kit yang sudah ada pada proyek ini. Objek non-manusia belum dijanjikan sebagai dukungan.", color = Color.White.copy(alpha = 0.48f), fontSize = 11.sp)
+                }
             }
             SheetKind.ACTION -> {
                 // Master ACTION toggle.

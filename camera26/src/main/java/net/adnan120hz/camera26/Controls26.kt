@@ -1039,7 +1039,7 @@ private fun Sheet26(state: CameraState, actions: CameraActions, modifier: Modifi
                     SheetKind.STYLES, SheetKind.FILTER, SheetKind.EXPOSURE ->
                         IosAdjustBar(kind, state, actions)
                     SheetKind.FLASH, SheetKind.TIMER, SheetKind.ASPECT,
-                    SheetKind.APERTURE, SheetKind.ACTION, SheetKind.CONFIG -> {
+                    SheetKind.APERTURE, SheetKind.ACTION, SheetKind.CONFIG, SheetKind.FOCUS -> {
                         Column {
                             Text(
                                 "‹  Kontrol",
@@ -1099,6 +1099,10 @@ private fun SheetGrid26(state: CameraState, actions: CameraActions) {
             items += SheetItem("CONFIG", !state.photoConfig().isNeutral,
                 { actions.onOpenSheet(SheetKind.CONFIG) }) { c ->
                 ConfigGlyph(c, Modifier.size(28.dp))
+            }
+            items += SheetItem("FOCUS", state.focusEffect != "off",
+                { actions.onOpenSheet(SheetKind.FOCUS) }) { c ->
+                Text("◎", color = c, fontSize = 24.sp, fontWeight = FontWeight.Medium)
             }
             items += if (state.nightExtAvailable) {
                 SheetItem("NIGHT MODE", state.nightOn,

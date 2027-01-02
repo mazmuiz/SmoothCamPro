@@ -88,6 +88,7 @@ class CameraController(private val context: Context) {
 
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
+    private var lutEffect: LutEffect? = null
     private var recording: Recording? = null
 
     /** Photo post-processing (portrait segmentation, grading) off the main thread. */
@@ -290,9 +291,19 @@ class CameraController(private val context: Context) {
         aspect: PhotoAspect,
         videoQuality: Quality,
         screenW: Int,
-        screenH: Int
+        screenH: Int,
+        videoOnly: Boolean = false
     ): Boolean {
         val p = provider ?: return false
+
+        // Mode Video: Preview + VideoCapture saja (kombinasi paling aman).
+        // Bila gagal, lanjut ke jalur biasa di bawah.
+        if (videoOnly && extensionMode == ExtensionMode.NONE) {
+            val plainSel = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+            for (sel in listOf(baseSelector(front, sessionCameraId), plainSel)) {
+                if (bindOnce(p, lifecycleOwner, surfaceProvider, sel, extensionMode, aspect, videoQuality, screenW, screenH, withPhoto = false)) return true
+            }
+        }
 
         val base = baseSelector(front, sessionCameraId)
         val selector = if (extensionMode != ExtensionMode.NONE && extensionsManager != null) {
@@ -332,11 +343,14 @@ class CameraController(private val context: Context) {
         videoQuality: Quality,
         screenW: Int,
         screenH: Int,
-        withVideo: Boolean = true
+        withVideo: Boolean = true,
+        withPhoto: Boolean = true
     ): Boolean {
         return try {
             livePhoto.stop()
             p.unbindAll()
+            lutEffect?.release()
+            lutEffect = null
             // Screen-matched preview (the user's core complaint): rank every
             // supported preview size by how close its aspect ratio is to the
             // DISPLAY's aspect ratio, then by closeness to the display's pixel
@@ -395,9 +409,26 @@ class CameraController(private val context: Context) {
                     .build()
                 val vc = VideoCapture.withOutput(recorder)
                 videoCapture = vc
-                p.bindToLifecycle(lifecycleOwner, selector, preview, ic, vc)
+                if (withPhoto) p.bindToLifecycle(lifecycleOwner, selector, preview, ic, vc)
+                else {
+                    // Mode Video: pasang LUT aktif; bila ditolak perangkat, rekam tanpa LUT.
+                    val effect = LutEffect.create(context)
+                    val withLut = effect?.let {
+                        runCatching {
+                            p.bindToLifecycle(lifecycleOwner, selector,
+                                androidx.camera.core.UseCaseGroup.Builder()
+                                    .addUseCase(preview).addUseCase(vc).addEffect(it).build())
+                        }.getOrNull()
+                    }
+                    if (withLut != null) { lutEffect = effect; withLut }
+                    else {
+                        effect?.release()
+                        p.unbindAll()
+                        p.bindToLifecycle(lifecycleOwner, selector, preview, vc)
+                    }
+                }
             }
-            imageCapture = ic
+            imageCapture = if (withPhoto) ic else null
             true
         } catch (e: Throwable) {
             false
@@ -634,6 +665,9 @@ class CameraController(private val context: Context) {
         squareCrop: Boolean,
         gradeMatrix: FloatArray? = null,
         portraitStrength: Float? = null,
+        focusEffect: String = "off",
+        focusBlurStrength: Float = 0.72f,
+        focusRadius: Float = 0.42f,
         photoConfig: PhotoConfig? = null,
         sunlightProtection: Boolean = true,
         onSaved: (Uri) -> Unit,
@@ -680,6 +714,11 @@ class CameraController(private val context: Context) {
                         }
                     }
                     when {
+                        focusEffect == "center" -> finish(CenterFocusProcessor.apply(bmp, focusBlurStrength, focusRadius))
+                        focusEffect == "subject" -> PortraitProcessor.process(bmp, focusBlurStrength) { result ->
+                            if (result != null) finish(result)
+                            else finish(bmp, "Subjek manusia tidak terdeteksi — foto asli disimpan")
+                        }
                         portraitStrength != null ->
                             PortraitProcessor.process(bmp, portraitStrength) { result ->
                                 // Portrait lighting grades the composited
@@ -895,13 +934,18 @@ class CameraController(private val context: Context) {
 
     // ------------------------------------------------------------- video
 
+    var lastVideoError = 0
+        private set
+
     fun startRecording(withAudio: Boolean, onFinalize: (Uri?, Boolean) -> Unit) {
         val vc = videoCapture ?: run { onFinalize(null, false); return }
         val name = "VID_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".mp4"
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, name)
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera26")
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera26")
+            }
         }
         val output = MediaStoreOutputOptions.Builder(
             context.contentResolver,
@@ -913,7 +957,15 @@ class CameraController(private val context: Context) {
         var noticeId = 0
         recording = pending.start(mainExecutor) { event ->
             if (event is VideoRecordEvent.Finalize) {
-                val ok = !event.hasError()
+                // Sebagian error tetap menghasilkan file yang bisa diputar.
+                val usable = event.error in listOf(
+                    VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE,
+                    VideoRecordEvent.Finalize.ERROR_FILE_SIZE_LIMIT_REACHED,
+                    VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE
+                ) && event.recordingStats.recordedDurationNanos > 0 &&
+                    event.outputResults.outputUri != Uri.EMPTY
+                val ok = !event.hasError() || usable
+                lastVideoError = event.error
                 noticeId = SaveNotice.start(context, true)
                 SaveNotice.done(context, noticeId, if (ok) event.outputResults.outputUri else null, true)
                 recording = null

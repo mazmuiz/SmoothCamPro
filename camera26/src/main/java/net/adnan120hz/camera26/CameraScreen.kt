@@ -204,6 +204,17 @@ private fun CameraScreenContent() {
     val scope = rememberCoroutineScope()
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     val captureFlash = remember { Animatable(0f) }
+    var bindGen by remember { mutableStateOf(0) }
+    // Pasang ulang kamera saat LUT dinyalakan atau dimatikan.
+    var lutOn by remember { mutableStateOf(AiLut.prefs(context).getString("lut", null) != null) }
+    DisposableEffect(Unit) {
+        val prefs = AiLut.prefs(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+            if (key == "lut") lutOn = p.getString("lut", null) != null
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val focusScale = remember { Animatable(1f) }
     var exposureAcc by remember { mutableFloatStateOf(0f) }
     var firstModeEffect by remember { mutableStateOf(true) }
@@ -282,14 +293,6 @@ private fun CameraScreenContent() {
     }
 
     fun doCapture() {
-        // iOS-style capture blink: a fast black flash, not a white one.
-        scope.launch {
-            // Kedip 1x atau 2x, sesuai pengaturan.
-            repeat(AiLut.blinks(context).coerceIn(1, 2)) {
-                captureFlash.snapTo(0.85f)
-                captureFlash.animateTo(0f, tween(if (AiLut.blinks(context) == 2) 120 else 200))
-            }
-        }
         // Portrait without an OEM BOKEH extension runs the real segmentation
         // pipeline; the ƒ slider controls its blur strength.
         val portraitStrength = if (
@@ -304,6 +307,17 @@ private fun CameraScreenContent() {
         // CONFIG (the app's own quality settings) applies to PHOTO captures.
         val photoConfig = if (state.mode == CamMode.PHOTO) state.photoConfig() else null
         if (state.isSavingPhoto) return
+        // Kedip rana 1x/2x dengan jeda terang di antaranya.
+        scope.launch {
+            val times = AiLut.blinks(context).coerceIn(1, 2)
+            val ms = AiLut.blinkMs(context)
+            repeat(times) { i ->
+                captureFlash.snapTo(0.95f)
+                kotlinx.coroutines.delay(ms)
+                captureFlash.snapTo(0f)
+                if (i < times - 1) kotlinx.coroutines.delay(ms)
+            }
+        }
         state.isSavingPhoto = true
         state.saveProgress = 0.05f
         if (state.liveOn && state.mode == CamMode.PHOTO) {
@@ -317,6 +331,9 @@ private fun CameraScreenContent() {
             squareCrop = state.aspect == PhotoAspect.SQUARE,
             gradeMatrix = gradeMatrix,
             portraitStrength = portraitStrength,
+            focusEffect = if (state.mode == CamMode.PHOTO) state.focusEffect else "off",
+            focusBlurStrength = state.focusBlurStrength,
+            focusRadius = state.focusRadius,
             photoConfig = photoConfig,
             sunlightProtection = state.sunlightProtectionOn,
             onSaved = { state.isSavingPhoto = false; state.saveProgress = 0f; refreshThumb() },
@@ -339,7 +356,7 @@ private fun CameraScreenContent() {
                 if (ok && uri != null) {
                     refreshThumb()
                 } else if (!ok) {
-                    state.toast = "Gagal merekam video"
+                    state.toast = "Gagal merekam video (kode ${controller.lastVideoError})"
                 }
             }
             state.isRecording = true
@@ -909,12 +926,14 @@ private fun CameraScreenContent() {
     val extMode = state.extensionMode
     val bindKey = listOf(
         state.facingFront, state.desiredSessionId, extMode,
-        state.aspect, state.videoRes?.qualityName, state.eisActive, state.eisFailed
+        state.aspect, state.videoRes?.qualityName, state.eisActive, state.eisFailed,
+        state.mode == CamMode.VIDEO,
+        state.mode == CamMode.VIDEO && lutOn
     ).joinToString("|")
     LaunchedEffect(Unit) { state.liveOn = AiLut.liveDefault(context) }
 
     // Foto Live: rekaman bergulir hanya aktif di mode PHOTO saat tombol LIVE menyala.
-    LaunchedEffect(state.liveOn, state.mode, state.sessionBound) {
+    LaunchedEffect(state.liveOn, state.mode, state.sessionBound, bindGen) {
         if (state.liveOn && state.mode == CamMode.PHOTO && state.sessionBound) {
             if (!controller.startLive(state.micGranted && AiLut.liveAudio(context))) {
                 state.liveOn = false
@@ -940,9 +959,11 @@ private fun CameraScreenContent() {
             state.aspect,
             qualityOf(state.videoRes?.qualityName ?: "FHD"),
             screenSizePx.first,
-            screenSizePx.second
+            screenSizePx.second,
+            videoOnly = state.mode == CamMode.VIDEO
         )
         state.sessionBound = ok
+        bindGen++
         if (ok) {
             state.bindError = null
             controller.readZoomState()?.let { (mn, mx) ->

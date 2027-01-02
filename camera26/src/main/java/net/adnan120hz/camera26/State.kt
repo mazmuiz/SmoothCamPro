@@ -24,7 +24,7 @@ enum class FlashSetting { OFF, AUTO, ON }
 
 enum class PhotoAspect { RATIO_4_3, RATIO_16_9, SQUARE }
 
-enum class SheetKind { NONE, GRID, FLASH, EXPOSURE, TIMER, ASPECT, RESOLUTION, FILTER, STYLES, APERTURE, ACTION, CONFIG, AI_MODELS, HDR_SHEET, BLINK, LUT_PANEL, LIVE_SET }
+enum class SheetKind { NONE, GRID, FLASH, EXPOSURE, TIMER, ASPECT, RESOLUTION, FILTER, STYLES, APERTURE, ACTION, CONFIG, AI_MODELS, HDR_SHEET, BLINK, LUT_PANEL, LIVE_SET, FOCUS }
 
 data class VideoResOption(val label: String, val qualityName: String)
 
@@ -81,6 +81,11 @@ class CameraState(context: Context) {
     var currentSessionRatio by mutableStateOf(1f)
     var sessionMinZoom by mutableStateOf(1f)
     var sessionMaxZoom by mutableStateOf(10f)
+
+    // New NexaCam-only focus effects. Disabled by default; existing modes remain unchanged.
+    var focusEffect by mutableStateOf(prefs?.getString("focus_effect", "off") ?: "off")
+    var focusBlurStrength by mutableFloatStateOf(prefs?.getFloat("focus_blur_strength", 0.72f) ?: 0.72f)
+    var focusRadius by mutableFloatStateOf(prefs?.getFloat("focus_radius", 0.42f) ?: 0.42f)
 
     var sheet by mutableStateOf(SheetKind.NONE)
     var dialVisible by mutableStateOf(false)
@@ -393,6 +398,9 @@ class CameraState(context: Context) {
                 }
             )
             .putBoolean("grid", gridOn)
+            .putString("focus_effect", focusEffect)
+            .putFloat("focus_blur_strength", focusBlurStrength)
+            .putFloat("focus_radius", focusRadius)
             .putBoolean("sunlight_protection", sunlightProtectionOn)
             .putInt("fps", fps)
             .putString("video_quality", videoRes?.qualityName)

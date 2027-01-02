@@ -47,13 +47,21 @@ private val MODELS = listOf(
     Ai("Blur latar orang (DeepLab)", "segmentation_2", 257, "deeplab"),
     Ai("Blur latar orang (DeepLab v3+ baru)", "deeplabv3plus_mobilenet_edgetpuv2_xs_fused_quant", 512, "deeplab_idx"),
     Ai("Blur latar objek (U2Net)", "u2net", 320, "mask"),
-    Ai("Kenali objek (EfficientNet)", "efficientnet_lite0_uint8", 224, "class")
+    Ai("Kenali objek (EfficientNet)", "efficientnet_lite0_uint8", 224, "class"),
+    Ai("Kenali objek (MobileNet V1)", "mobilenet_v1_224_quant", 224, "class")
 )
 
 object AiLut {
     const val NO_SUPPORT = "Perangkat tidak mendukung AI ini"
     fun prefs(c: Context) = c.getSharedPreferences("ai_lut", Context.MODE_PRIVATE)
-    fun lutDir(c: Context) = File(c.filesDir, "luts").apply { mkdirs(); FilterGrade.install(this) }
+    fun lutDir(c: Context) = File(c.filesDir, "luts").apply { mkdirs(); FilterGrade.install(this); installAssetLuts(c, this) }
+
+    private fun installAssetLuts(c: Context, dir: File) {
+        c.assets.list("luts").orEmpty().forEach { name ->
+            val out = File(dir, name)
+            if (!out.exists()) c.assets.open("luts/$name").use { i -> out.outputStream().use { i.copyTo(it) } }
+        }
+    }
     fun selected(c: Context): Set<String> = prefs(c).getStringSet("ais", null)?.toSet() ?: emptySet()
     fun hdr(c: Context) = prefs(c).getBoolean("hdr", false)
     /** Automatic post-capture enhancement is enabled by default. */
@@ -63,6 +71,7 @@ object AiLut {
     fun liveDefault(c: Context) = prefs(c).getBoolean("live_default", false)
     fun sharpTajam(c: Context) = prefs(c).getBoolean("sharp_tajam", false)
     fun blinks(c: Context) = prefs(c).getInt("blink", 1)
+    fun blinkMs(c: Context) = prefs(c).getInt("blink_ms", 90).toLong()
     fun autoEnabled(c: Context) = prefs(c).getBoolean("auto_ai", true)
     fun active(c: Context) = selected(c).isNotEmpty() || autoEnabled(c) || prefs(c).getString("lut", null) != null
 
@@ -253,8 +262,9 @@ object AiLut {
     private fun classify(c: Context, tf: Interpreter, m: Ai, src: Bitmap): String {
         val o = run(tf, m, pixels(src, m.size))
         var best = 0
-        for (i in 1 until 1000) if ((o.get(i).toInt() and 255) > (o.get(best).toInt() and 255)) best = i
-        return c.assets.open("labels.txt").bufferedReader().use { it.readLines()[best] }
+        val count = tf.getOutputTensor(0).shape()[1]
+        for (i in 1 until count) if ((o.get(i).toInt() and 255) > (o.get(best).toInt() and 255)) best = i
+        return c.assets.open(if (count == 1001) "labels_mobilenet.txt" else "labels.txt").bufferedReader().use { it.readLines()[best] }
     }
 
     fun supported(c: Context, file: String): Boolean = try {
@@ -364,6 +374,19 @@ fun HdrSheet() {
     }
 }
 
+@Composable
+private fun BlinkSpeedRows() {
+    val c = LocalContext.current
+    var ms by remember { mutableStateOf(AiLut.blinkMs(c).toInt()) }
+    Text("KECEPATAN KEDIP", color = Color.Gray, fontSize = 12.sp)
+    listOf(50 to "Cepat", 90 to "Normal", 160 to "Lambat").forEach { (v, label) ->
+        SheetRow(label, ms == v) {
+            ms = v
+            AiLut.prefs(c).edit().putInt("blink_ms", v).apply()
+        }
+    }
+}
+
 /** Panel kilatan rana: 1x atau 2x kedip. */
 @Composable
 fun BlinkSheet() {
@@ -376,6 +399,7 @@ fun BlinkSheet() {
                 AiLut.prefs(c).edit().putInt("blink", n).apply()
             }
         }
+        BlinkSpeedRows()
     }
 }
 
@@ -438,6 +462,7 @@ fun LiveSheet(state: CameraState) {
                 p.edit().putInt("blink", n).apply()
             }
         }
+        BlinkSpeedRows()
         Text("DURASI KLIP", color = Color.Gray, fontSize = 12.sp)
         listOf(1000L to "2 detik", 1500L to "3 detik", 2000L to "4 detik").forEach { (ms, label) ->
             SheetRow(label, half == ms) {
