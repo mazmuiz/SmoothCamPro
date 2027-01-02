@@ -1,0 +1,48 @@
+name: Build Kamera iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'camera26/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/build-camera.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Make Gradle Wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Validate Gradle Wrapper
+        run: test -x ./gradlew
+
+      - name: Build NexaCam debug APK
+        run: ./gradlew :camera26:assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: mv camera26/build/outputs/apk/debug/camera26-debug.apk NexaCam.apk
+
+      - name: Upload ke Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "kamera-${{ github.run_number }}-${{ github.run_attempt }}" NexaCam.apk --title "Kamera ${{ github.run_number }}" --target "$GITHUB_SHA"

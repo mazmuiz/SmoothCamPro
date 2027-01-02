@@ -1,0 +1,6 @@
+<resources>
+    <string name="front_camera">Kamera depan</string>
+    <string name="back_camera">Kamera belakang</string>
+    <string name="external_camera">Kamera luar</string>
+    <string name="ultrawide">Ultrawide</string>
+</resources>
